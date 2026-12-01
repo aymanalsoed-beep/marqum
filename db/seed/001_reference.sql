@@ -41,4 +41,3 @@ INSERT INTO division_schemes (name, notes) VALUES
  ('أجزاء وأحزاب وأرباع (المشارقة)', '30 جزءًا، 60 حزبًا، 240 ربعًا'),
  ('أحزاب وأثمان (المغاربة)', '60 حزبًا، في كل حزب ثمانية أثمان');
 
-INSERT INTO surahs (no, name_ar, revelation, has_basmala) VALUES (1, 'الفاتحة', 'makki', true);

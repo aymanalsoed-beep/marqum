@@ -76,13 +76,13 @@ CREATE TABLE words (
     surah_no    smallint NOT NULL REFERENCES surahs(no),
     slot        numeric(10,3) NOT NULL,
     is_basmala  boolean NOT NULL DEFAULT false,
-    imlai       text NOT NULL,
+    search_text text NOT NULL,
     UNIQUE (surah_no, slot)
 );
 COMMENT ON TABLE words IS
   'موضع كل كلمة في السورة. الترقيم مستقل عن العد، فالآية تُستخرج من جدول ayah_ends. '
   'slot رقم عشري ليمكن إدراج كلمة توجد في بعض المصاحف دون بعض (مثل «من» في التوبة 100 في المصحف المكي)';
-COMMENT ON COLUMN words.imlai IS 'الكلمة بالإملاء الحديث بلا تشكيل، للبحث';
+COMMENT ON COLUMN words.search_text IS 'حروف الكلمة بلا ضبط ولا همز، موحّدة الألفات، للبحث والمطابقة';
 
 -- ---------------------------------------------------------------------
 -- 4. الرسم: المصاحف العثمانية، واختلاف الشيخين، ونص الرسم لكل رواية
@@ -129,14 +129,6 @@ CREATE TABLE rasm_opinions (
 );
 COMMENT ON TABLE rasm_opinions IS 'ما نقله كل إمام في رسم الكلمة، ومنه يظهر اتفاق الشيخين واختلافهما';
 
-CREATE TABLE word_rasm (
-    word_id    bigint NOT NULL REFERENCES words(id),
-    rawi_id    int NOT NULL REFERENCES readers(id),
-    rasm       text NOT NULL,
-    PRIMARY KEY (word_id, rawi_id)
-);
-COMMENT ON TABLE word_rasm IS 'هيكل الكلمة بلا ضبط كما في مصحف كل رواية. غياب الصف يعني أن الكلمة ليست في مصحف تلك الرواية';
-
 -- ---------------------------------------------------------------------
 -- 5. الضبط: أنظمته، وعلاماته، والكلمة مضبوطةً في كل طبعة
 -- ---------------------------------------------------------------------
@@ -160,34 +152,17 @@ CREATE TABLE dabt_marks (
 );
 COMMENT ON TABLE dabt_marks IS 'علامات الضبط بأنواعها في كل نظام، مع رسمها ورمزها في يونيكود';
 
-CREATE TABLE word_text (
-    word_id    bigint NOT NULL REFERENCES words(id),
-    rawi_id    int NOT NULL REFERENCES readers(id),
-    system_id  int NOT NULL REFERENCES dabt_systems(id),
-    text       text NOT NULL,
-    PRIMARY KEY (word_id, rawi_id, system_id)
-);
-COMMENT ON TABLE word_text IS 'الكلمة مرسومة ومضبوطة كاملة لرواية معينة على نظام ضبط معين';
-
-CREATE TABLE word_dabt_marks (
-    id         serial PRIMARY KEY,
-    word_id    bigint NOT NULL REFERENCES words(id),
-    rawi_id    int NOT NULL REFERENCES readers(id),
-    mark_id    int NOT NULL REFERENCES dabt_marks(id),
-    char_index smallint,
-    notes      text
-);
-COMMENT ON TABLE word_dabt_marks IS 'العلامات الخاصة على الكلمة (إمالة، إشمام، تسهيل...) لإظهارها وشرحها في المصحف التفاعلي';
-
 -- ---------------------------------------------------------------------
 -- 6. العدّ: الأعداد، ورؤوس الآي في كل عدّ، ومواضع الخلاف
 -- ---------------------------------------------------------------------
 
 CREATE TABLE count_systems (
-    id     serial PRIMARY KEY,
-    name   text NOT NULL UNIQUE,
-    notes  text
+    id          serial PRIMARY KEY,
+    name        text NOT NULL UNIQUE,
+    provisional boolean NOT NULL DEFAULT false,
+    notes       text
 );
+COMMENT ON COLUMN count_systems.provisional IS 'عدّ مأخوذ من طبعة لم يُتحقق بعد من نسبته إلى أحد الأعداد المعروفة';
 COMMENT ON TABLE count_systems IS 'المدني الأول، المدني الأخير، المكي، الشامي، البصري، الكوفي (والحمصي)';
 
 CREATE TABLE ayah_ends (
@@ -243,6 +218,7 @@ COMMENT ON TABLE divisions IS 'بداية كل جزء وحزب وربع وثمن
 CREATE TABLE editions (
     id                 serial PRIMARY KEY,
     title              text NOT NULL,
+    kind               text NOT NULL DEFAULT 'print' CHECK (kind IN ('print','digital')),
     publisher          text,
     place              text,
     year_hijri         int,
@@ -255,6 +231,7 @@ CREATE TABLE editions (
     pages              int,
     lines_per_page     smallint,
     script             text,
+    version_note       text,
     source_id          int REFERENCES sources(id),
     notes              text
 );
@@ -270,14 +247,27 @@ CREATE TABLE edition_layout (
 CREATE INDEX edition_layout_page ON edition_layout (edition_id, page, line);
 COMMENT ON TABLE edition_layout IS 'موضع الكلمة في صفحة الطبعة وسطرها، لعرض المصحف مطابقًا للمطبوع';
 
-CREATE TABLE edition_word_overrides (
-    edition_id int NOT NULL REFERENCES editions(id),
+CREATE TABLE word_text (
     word_id    bigint NOT NULL REFERENCES words(id),
+    edition_id int NOT NULL REFERENCES editions(id),
     text       text NOT NULL,
-    notes      text,
-    PRIMARY KEY (edition_id, word_id)
+    rasm       text NOT NULL,
+    PRIMARY KEY (word_id, edition_id)
 );
-COMMENT ON TABLE edition_word_overrides IS 'ما انفردت به طبعة عن نص روايتها في الرسم أو الضبط';
+CREATE INDEX word_text_edition ON word_text (edition_id);
+COMMENT ON TABLE word_text IS
+  'الكلمة كما هي في طبعة معينة: text مرسومة مضبوطة، وrasm هيكلها بلا ضبط. '
+  'غياب الصف يعني أن الكلمة ليست في تلك الطبعة (أي ليست في مصحف روايتها)';
+
+CREATE TABLE word_dabt_marks (
+    id         serial PRIMARY KEY,
+    word_id    bigint NOT NULL REFERENCES words(id),
+    edition_id int NOT NULL REFERENCES editions(id),
+    mark_id    int NOT NULL REFERENCES dabt_marks(id),
+    char_index smallint,
+    notes      text
+);
+COMMENT ON TABLE word_dabt_marks IS 'العلامات الخاصة على الكلمة في طبعة (إمالة، إشمام، تسهيل...) لإظهارها وشرحها في المصحف التفاعلي';
 
 -- ---------------------------------------------------------------------
 -- 9. القراءات وأثر الرسم والعدّ فيها
