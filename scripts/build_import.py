@@ -13,10 +13,13 @@ from difflib import SequenceMatcher
 
 EDITIONS = [
     # key, file, title, rawi, count system, version
-    ('hafs',  'hafs.json',  'مصحف المجمع الرقمي: رواية حفص عن عاصم',     'حفص',    'الكوفي',        'V30'),
-    ('qalun', 'qalun.json', 'مصحف المجمع الرقمي: رواية قالون عن نافع',    'قالون',  'المدني الأخير', 'V30'),
-    ('bazzi', 'bazzi.json', 'مصحف المجمع الرقمي: رواية البزي عن ابن كثير', 'البزي',  'المكي',         'V30'),
-    ('duri',  'duri.json',  'مصحف المجمع الرقمي: رواية الدوري عن أبي عمرو', 'الدوري', 'عدّ مصحف الدوري (المجمع V20)', 'V20'),
+    ('hafs',   'hafs.json',   'مصحف المجمع الرقمي: رواية حفص عن عاصم',      'حفص',    'الكوفي',        'V30'),
+    ('qalun',  'qalun.json',  'مصحف المجمع الرقمي: رواية قالون عن نافع',     'قالون',  'المدني الأخير', 'V30'),
+    ('bazzi',  'bazzi.json',  'مصحف المجمع الرقمي: رواية البزي عن ابن كثير',  'البزي',  'المكي',         'V30'),
+    ('duri',   'duri.json',   'مصحف المجمع الرقمي: رواية الدوري عن أبي عمرو', 'الدوري', 'عدّ مصحف الدوري (المجمع V20)', 'V20'),
+    ('warsh',  'warsh.json',  'مصحف المجمع الرقمي: رواية ورش عن نافع',       'ورش',    'المدني الأخير', 'V30'),
+    ('shubah', 'shubah.json', 'مصحف المجمع الرقمي: رواية شعبة عن عاصم',      'شعبة',   'الكوفي',        'V30'),
+    ('susi',   'susi.json',   'مصحف المجمع الرقمي: رواية السوسي عن أبي عمرو', 'السوسي', 'عدّ مصحف السوسي (المجمع V30)', 'V30'),
 ]
 DURI_PARENT = 'أبو عمرو'
 
@@ -193,7 +196,8 @@ def main(src, out):
 SET search_path = quran, public;
 BEGIN;
 INSERT INTO count_systems (name, provisional, notes) VALUES
- ('عدّ مصحف الدوري (المجمع V20)', true, 'مجموعه 6217 آية، ولم يُتحقق بعد من نسبته');
+ ('عدّ مصحف الدوري (المجمع V20)', true, 'مجموعه 6217 آية، ولم يُتحقق بعد من نسبته'),
+ ('عدّ مصحف السوسي (المجمع V30)', true, 'مجموعه 6218 آية، ويخالف مصحف الدوري في الملك وحدها');
 {chr(10).join(ed_sql)}
 SELECT setval('editions_id_seq', (SELECT max(id) FROM editions));
 
@@ -204,9 +208,11 @@ SELECT setval('words_id_seq', (SELECT max(id) FROM words));
 
 CREATE TEMP TABLE _ends (ed text, word_id bigint, surah_no smallint, ayah_no smallint);
 \\copy _ends FROM 'ayah_ends.tsv'
+-- طبعتان على عدّ واحد (حفص وشعبة، قالون وورش): تؤخذ رؤوس الآي من الأولى
 INSERT INTO ayah_ends (count_system_id, word_id, surah_no, ayah_no)
-SELECT e.count_system_id, x.word_id, x.surah_no, x.ayah_no
-FROM _ends x JOIN editions e ON e.id = CASE x.ed {' '.join(f"WHEN '{k}' THEN {i}" for i, (k, *_) in enumerate(EDITIONS, 1))} END;
+SELECT DISTINCT ON (e.count_system_id, x.word_id) e.count_system_id, x.word_id, x.surah_no, x.ayah_no
+FROM _ends x JOIN editions e ON e.id = CASE x.ed {' '.join(f"WHEN '{k}' THEN {i}" for i, (k, *_) in enumerate(EDITIONS, 1))} END
+ORDER BY e.count_system_id, x.word_id, e.id;
 
 -- مواضع الخلاف في العدّ: كلمة هي رأس آية في بعض الأعداد المتوفرة دون بعض
 INSERT INTO count_disputes (word_id)
@@ -218,6 +224,15 @@ FROM count_disputes d CROSS JOIN (SELECT DISTINCT count_system_id AS id FROM aya
 COMMIT;
 """
     open(os.path.join(out, 'load.sql'), 'w', encoding='utf8').write(load)
+    # هل تتفق الطبعات التي على عدّ واحد؟
+    by_cs = {}
+    for k, f, t, rawi, cs, v in EDITIONS:
+        by_cs.setdefault(cs, []).append(k)
+    for cs, ks in by_cs.items():
+        sets = {k: {(w, sn, a) for (kk, w, sn, a) in end_rows if kk == k} for k in ks}
+        for k in ks[1:]:
+            d = sets[ks[0]] ^ sets[k]
+            print(f'العدّ {cs}: {ks[0]} و{k}', 'متفقان' if not d else f'يختلفان في {len(d)} موضعًا: {sorted(d)[:6]}')
     print('words', len(words_rows), 'word_text', len(text_rows), 'ayah_ends', len(end_rows))
     print(json.dumps(stats, ensure_ascii=False))
 

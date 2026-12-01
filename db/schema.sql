@@ -237,13 +237,26 @@ CREATE TABLE editions (
 );
 COMMENT ON TABLE editions IS 'طبعات المصحف المختلفة ومنهج كل طبعة في الرسم والضبط والعد والتحزيب';
 
+CREATE TABLE edition_lines (
+    edition_id  int NOT NULL REFERENCES editions(id),
+    page        int NOT NULL,
+    line        smallint NOT NULL,
+    line_type   text NOT NULL CHECK (line_type IN ('surah_name','basmala','ayah')),
+    is_centered boolean NOT NULL DEFAULT false,
+    surah_no    smallint REFERENCES surahs(no),
+    PRIMARY KEY (edition_id, page, line)
+);
+COMMENT ON TABLE edition_lines IS 'أسطر كل صفحة في الطبعة: سطر اسم سورة، أو بسملة، أو آيات، وهل هو في الوسط';
+
 CREATE TABLE edition_layout (
     edition_id int NOT NULL REFERENCES editions(id),
     word_id    bigint NOT NULL REFERENCES words(id),
     page       int NOT NULL,
     line       smallint NOT NULL,
+    glyph      text,
     PRIMARY KEY (edition_id, word_id)
 );
+COMMENT ON COLUMN edition_layout.glyph IS 'رمز الكلمة في خط صفحتها (خطوط QCF)، ليُعرض المصحف مطابقًا للمطبوع';
 CREATE INDEX edition_layout_page ON edition_layout (edition_id, page, line);
 COMMENT ON TABLE edition_layout IS 'موضع الكلمة في صفحة الطبعة وسطرها، لعرض المصحف مطابقًا للمطبوع';
 

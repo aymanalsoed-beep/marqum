@@ -19,6 +19,7 @@ erDiagram
     readers ||--o{ readers : "القارئ ثم الراوي ثم الطريق"
     rasm_effects }o--o{ qiraat_variants : "أثر الرسم في القراءة"
     editions ||--o{ edition_layout : ""
+    editions ||--o{ edition_lines : "أسطر الصفحات"
     editions }o--|| readers : "الرواية"
     editions }o--|| count_systems : "العدّ المعتمد"
     editions }o--|| dabt_systems : "نظام الضبط"
@@ -46,7 +47,7 @@ erDiagram
 
 **التحزيب والتجزئة.** `division_schemes` و`divisions`: بداية كل وحدة بالكلمة.
 
-**الطبعات.** `editions` منهج الطبعة (الرواية، العدّ، الضبط، التحزيب، الترجيح في الرسم، عدد الصفحات والأسطر)، و`edition_layout` موضع كل كلمة في صفحات الطبعة.
+**الطبعات.** `editions` منهج الطبعة (الرواية، العدّ، الضبط، التحزيب، الترجيح في الرسم، عدد الصفحات والأسطر)، و`edition_lines` أسطر كل صفحة ونوع كل سطر، و`edition_layout` موضع كل كلمة في صفحات الطبعة وأسطرها ورمزها في خط الصفحة.
 
 **القراءات وأثر الرسم والعدّ.** `qiraat_variants` و`qiraat_variant_readers`، ثم `rasm_effects` (احتمال الرسم، موافقة مصحف المصر، الزيادة والنقص) مربوطًا بالأوجه، و`count_effects` (مثل إمالة رؤوس الآي عند من يميلها).
 
