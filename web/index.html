@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مرقوم · المصحف التفاعلي</title>
+<meta name="description" content="مرقوم: مصحف تفاعلي لرسم المصحف وضبطه وعدّه، بصفحات مصحف المدينة والروايات السبع.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='40' fill='%2314213D' stroke='%23E9B44C' stroke-width='6'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="site-h">
+  <a class="brand" href="#" aria-label="مرقوم، الصفحة الأولى"><svg class="logo" viewBox="0 0 120 120" aria-hidden="true"></svg><span>مرقوم</span></a>
+  <div class="ctrls">
+    <label class="fld"><span>الرواية</span><select id="riwaya"></select></label>
+    <label class="fld"><span>الطبعة</span><select id="layout">
+      <option value="v2">مصحف المدينة 1421هـ</option>
+      <option value="v1">مصحف المدينة 1405هـ</option>
+    </select></label>
+    <button class="ib" id="btn-index" type="button" aria-label="الفهرس">الفهرس</button>
+    <button class="ib" id="btn-about" type="button">عن مرقوم</button>
+    <button class="ib sq" id="btn-theme" type="button" aria-label="تبديل الوضع الليلي"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<div class="bar">
+  <div class="nav">
+    <button class="nb" id="prev" type="button" aria-label="الصفحة السابقة">→</button>
+    <label class="fld sm"><span>السورة</span><select id="surah"></select></label>
+    <label class="fld sm"><span>الجزء</span><select id="juz"></select></label>
+    <label class="fld sm"><span>الصفحة</span><input id="page" type="number" min="1" max="604" inputmode="numeric"></label>
+    <button class="nb" id="next" type="button" aria-label="الصفحة التالية">←</button>
+  </div>
+  <div class="layers">
+    <label class="tg"><input type="checkbox" id="ly-diff" checked><span class="sw"></span>فروق الرسم والنقط</label>
+    <label class="tg"><input type="checkbox" id="ly-count" checked><span class="sw"></span>مواضع الخلاف في العدّ</label>
+  </div>
+</div>
+<p class="note" id="mode-note"></p>
+
+<main id="spread" class="spread" aria-live="polite"></main>
+
+<aside id="panel" class="panel" aria-label="تفاصيل الكلمة" hidden>
+  <button class="x" id="panel-x" type="button" aria-label="إغلاق">×</button>
+  <div id="panel-body"></div>
+</aside>
+
+<div id="index" class="drawer" hidden>
+  <div class="dr-in">
+    <div class="dr-h"><h2>فهرس السور</h2><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
+    <p class="muted">عدد آي كل سورة في كل عدّ متوفر في القاعدة. الخانة الملوّنة سورةٌ اختلفت فيها الأعداد.</p>
+    <div class="tw"><table id="index-table"></table></div>
+  </div>
+</div>
+
+<div id="about" class="drawer" hidden>
+  <div class="dr-in prose">
+    <div class="dr-h"><h2>عن مرقوم</h2><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
+    <p>مرقوم مصحف تفاعلي لعلوم رسم المصحف وضبطه وعدّ آيه. الصفحات صفحات مصحف المدينة النبوية بطبعتيه (1405هـ و1421هـ) بخطوط صفحاته، والنص في الروايات السبع من مصاحف مجمع الملك فهد الرقمية.</p>
+    <h3>كيف تستعمله</h3>
+    <ul>
+      <li>انقر أي كلمة لترى نصها في الروايات السبع، وهيكل رسمها، ورقم آيتها في كل عدّ، وموضعها في الطبعة الأخرى.</li>
+      <li>اختر رواية غير حفص لترى صفحات مصحف المدينة نفسها بنص تلك الرواية ورؤوس آيها على عدّها.</li>
+      <li>الكلمة الحمراء اختلفت المصاحف في هيكل رسمها (زيادة حرف أو نقصه أو إبداله)، والذهبية رسمها واحد ونقطها مختلف فيحتمل الرسم القراءتين (مثل يعملون وتعملون)، والنقطة تحت الكلمة موضع خلاف في العدّ. في خط الصفحة يُعلَّم كل موضع فيه فرق بين الروايات السبع، وفي غيره ما خالفت فيه الرواية المختارة حفصًا.</li>
+    </ul>
+    <h3>المصادر</h3>
+    <ul>
+      <li>نص الروايات وخطوطها: مجمع الملك فهد لطباعة المصحف الشريف (الإصدار 30، والدوري 20).</li>
+      <li>تخطيط الصفحات والأسطر وخطوط الصفحات: مكتبة QUL من Tarteel.</li>
+    </ul>
+    <h3>تنبيهات</h3>
+    <ul>
+      <li>عدّ مصحفَي الدوري والسوسي مأخوذ من ترقيم ملفيهما، ولم يُتحقق بعد من موافقته للعدّ البصري، فهو معلَّم «مؤقت».</li>
+      <li>صفحات الروايات غير حفص هي صفحات مصحف المدينة لحفص للمقارنة، لا صفحات مصاحف تلك الروايات المطبوعة.</li>
+      <li>الأعداد المتوفرة الآن: المدني الأخير، والمكي، والكوفي، وعدّا مصحفي الدوري والسوسي. والتحزيب والأرباع لم تُدخل بعد.</li>
+    </ul>
+    <p class="muted">الكود والبيانات: <a href="https://github.com/aymanalsoed-beep/marqum">github.com/aymanalsoed-beep/marqum</a></p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
