@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s);
 const ar = n => n == null ? '' : Number(n).toLocaleString('ar-EG', {useGrouping: false});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const CS_COLOR = {2: '--c-m2', 3: '--c-mk', 6: '--c-ku', 8: '--c-ba', 9: '--c-ba'};
+const CS_COLOR = {1: '--c-m1', 2: '--c-m2', 3: '--c-mk', 4: '--c-sh', 5: '--c-ba', 6: '--c-ku'};
 const LAY_NAME = {v1: 'طبعة 1405هـ', v2: 'طبعة 1421هـ'};
 const store = {get(k) { try { return localStorage.getItem('marqum-' + k); } catch (e) { return null; } },
                set(k, v) { try { localStorage.setItem('marqum-' + k, v); } catch (e) {} }};
