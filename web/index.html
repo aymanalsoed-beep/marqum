@@ -21,7 +21,9 @@
       <option value="v2">مصحف المدينة 1421هـ</option>
       <option value="v1">مصحف المدينة 1405هـ</option>
     </select></label>
+    <button class="ib" id="btn-search" type="button">بحث</button>
     <button class="ib" id="btn-index" type="button" aria-label="الفهرس">الفهرس</button>
+    <button class="ib" id="btn-dabt" type="button">علامات الضبط</button>
     <button class="ib" id="btn-about" type="button">عن مرقوم</button>
     <button class="ib sq" id="btn-theme" type="button" aria-label="تبديل الوضع الليلي"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg></button>
   </div>
@@ -38,8 +40,8 @@
   </div>
   <div class="layers">
     <label class="tg"><input type="checkbox" id="ly-diff" checked><span class="sw"></span>فروق الرسم والنقط</label>
-    <label class="tg"><input type="checkbox" id="ly-count" checked><span class="sw"></span>مواضع الخلاف في العدّ</label>
-    <label class="tg"><input type="checkbox" id="ly-div" checked><span class="sw"></span>التحزيب في المصاحف الأخرى</label>
+    <label class="tg"><input type="checkbox" id="ly-count" checked><span class="sw"></span>خلاف العدّ <i class="lg cx" aria-hidden="true"></i></label>
+    <label class="tg"><input type="checkbox" id="ly-div" checked><span class="sw"></span>خلاف التحزيب <i class="lg dx" aria-hidden="true"></i></label>
   </div>
 </div>
 <p class="note" id="mode-note"></p>
@@ -59,6 +61,22 @@
   </div>
 </div>
 
+<div id="search" class="drawer" hidden>
+  <div class="dr-in">
+    <div class="dr-h"><h2>البحث في المصحف</h2><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
+    <form id="search-f" class="sf" role="search"><input id="search-q" type="search" placeholder="اكتب كلمة أو عبارة، بالإملاء أو بالرسم" autocomplete="off" aria-label="نص البحث"><button class="nb" type="submit" aria-label="ابحث">⌕</button></form>
+    <p class="muted" id="search-s">يُبحث في نص رواية حفص بالرسم العثماني والإملائي معًا، بلا شكل، فـ«الصلاة» و«الصلوة» سواء. وأرقام الآي على العدّ الكوفي.</p>
+    <ol id="search-r" class="sr"></ol>
+  </div>
+</div>
+
+<div id="dabt" class="drawer" hidden>
+  <div class="dr-in prose">
+    <div class="dr-h"><h2>علامات الضبط والوقف</h2><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
+    <div id="dabt-b"><p class="muted">جارٍ التحميل…</p></div>
+  </div>
+</div>
+
 <div id="about" class="drawer" hidden>
   <div class="dr-in prose">
     <div class="dr-h"><h2>عن مرقوم</h2><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
@@ -69,11 +87,15 @@
       <li>انقر أي كلمة لترى نصها في الروايات السبع، وهيكل رسمها، ورقم آيتها في كل عدّ، وموضعها في الطبعة الأخرى.</li>
       <li>اختر رواية غير حفص لترى صفحات مصحف المدينة نفسها بنص تلك الرواية ورؤوس آيها على عدّها.</li>
       <li>الكلمة الحمراء اختلفت المصاحف في هيكل رسمها (زيادة حرف أو نقصه أو إبداله)، والذهبية رسمها واحد ونقطها مختلف فيحتمل الرسم القراءتين (مثل يعملون وتعملون)، والنقطة تحت الكلمة موضع خلاف في العدّ. في خط الصفحة يُعلَّم كل موضع فيه فرق بين الروايات السبع، وفي غيره ما خالفت فيه الرواية المختارة حفصًا.</li>
+      <li>رؤوس الآي في كل رواية على عدّ مصحفها، والتحزيب على تحزيب مصحفها. وفي الهامش علامتان للخلاف بين المصاحف: الحلقة <i class="lg cx"></i> سطرٌ فيه موضع اختلفت فيه الأعداد، والمعيَّن <i class="lg dx"></i> سطرٌ يبدأ فيه قسم في بعض المصاحف دون بعض. ويُستثنى من علامة التحزيب ما كان في أول سورة، لأن أثمان أوائل السور ناقصة من ملفات المغاربة.</li>
+      <li>زر «علامات الضبط» يشرح علامات الضبط والوقف في مصحف المدينة بنص التعريف الملحق بالمصحف، وفي لوحة الكلمة بيانُ ما فيها من هذه العلامات.</li>
+      <li>زر «بحث» يبحث في نص المصحف كله، وينقلك إلى صفحة الآية مظلَّلة.</li>
     </ul>
     <h3>المصادر</h3>
     <ul>
       <li>نص الروايات وخطوطها: مجمع الملك فهد لطباعة المصحف الشريف (الإصدار 30، والدوري 20).</li>
-      <li>تخطيط الصفحات والأسطر وخطوط الصفحات: مكتبة QUL من Tarteel.</li>
+      <li>تخطيط الصفحات والأسطر وخطوط الصفحات، ونصّا البحث بالرسم والإملاء: مكتبة QUL من Tarteel.</li>
+      <li>شرح علامات الضبط والوقف: نص التعريف الملحق بالمصحف كما أورده شعبان محمد إسماعيل في «رسم المصحف وضبطه بين التوقيف والاصطلاحات الحديثة» ص96–101، والنقول موثقة بمطابقتها في خزانة المعارف.</li>
     </ul>
     <h3>تنبيهات</h3>
     <ul>

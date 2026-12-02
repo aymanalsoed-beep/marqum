@@ -201,3 +201,31 @@ table.rw tr.cur td{background:var(--hl)}
   .sh{margin-inline-start:0}
 }
 [hidden]{display:none!important}
+
+/* علامات الخلاف في الهامش */
+.lg{display:inline-block;width:9px;height:9px;flex:none;vertical-align:middle}
+.lg.cx{border:2px solid var(--c-ku);border-radius:50%}
+.lg.dx{background:var(--dabt);transform:rotate(45deg) scale(.8)}
+.fl{display:flex;flex-direction:column;gap:3px;align-items:center}
+.fl .lg{cursor:help}
+.w.hl{background:var(--hl);box-shadow:0 2px 0 var(--goldb)}
+
+/* البحث */
+.sf{display:flex;gap:8px;margin:8px 0}
+.sf input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--paper);min-width:0}
+.sr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.sr button{all:unset;display:block;cursor:pointer;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.sr button:hover,.sr button:focus-visible{border-color:var(--gold)}
+.sr .ref{display:block;font-size:12.5px;color:var(--muted)}
+.sr .qt{display:block;font-size:20px;line-height:1.9;white-space:normal}
+
+/* علامات الضبط */
+.dt{width:100%;border-collapse:collapse}
+.dt td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+.dt p{margin:4px 0}
+.mk-g{font-size:30px;width:3.4em;text-align:center;line-height:1.6;white-space:nowrap;color:var(--gold)}
+.dt .ex{display:flex;align-items:baseline;gap:10px}
+.dt .ex .qt{font-size:22px}
+.dt .ex small{color:var(--muted);direction:ltr}
+.dl{margin:0;padding-inline-start:18px;font-size:13.5px}
+.dl li{margin-bottom:4px}
