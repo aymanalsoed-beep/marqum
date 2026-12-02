@@ -12,10 +12,11 @@ for r in "${!FILES[@]}"; do
   python3 -I "$ROOT/scripts/parse_kfgqpc.py" "$WORK/$r.xml" "$WORK/$r.json"
 done
 python3 -I "$ROOT/scripts/build_import.py" "$WORK" "$WORK/import"
+python3 -I "$ROOT/scripts/count_from_dani.py" "$WORK/import"
 python3 -I "$ROOT/scripts/import_layouts.py" "$DATA" "$WORK/import"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/db/schema.sql"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/db/seed/001_reference.sql"
-(cd "$WORK/import" && psql -v ON_ERROR_STOP=1 -q -d "$DB" -f load.sql && psql -v ON_ERROR_STOP=1 -q -d "$DB" -f load_layouts.sql)
+(cd "$WORK/import" && psql -v ON_ERROR_STOP=1 -q -d "$DB" -f load.sql && psql -v ON_ERROR_STOP=1 -q -d "$DB" -f load_dani.sql && psql -v ON_ERROR_STOP=1 -q -d "$DB" -f load_layouts.sql)
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/db/seed/003_examples.sql"
 python3 -I "$ROOT/scripts/import_divisions.py" "$WORK" "$DB"
 echo "تم. الملفات الوسيطة في $WORK"
