@@ -16,12 +16,15 @@ EDITIONS = [
     ('hafs',   'hafs.json',   'مصحف المجمع الرقمي: رواية حفص عن عاصم',      'حفص',    'الكوفي',        'V30'),
     ('qalun',  'qalun.json',  'مصحف المجمع الرقمي: رواية قالون عن نافع',     'قالون',  'المدني الأخير', 'V30'),
     ('bazzi',  'bazzi.json',  'مصحف المجمع الرقمي: رواية البزي عن ابن كثير',  'البزي',  'المكي',         'V30'),
-    ('duri',   'duri.json',   'مصحف المجمع الرقمي: رواية الدوري عن أبي عمرو', 'الدوري', 'عدّ مصحف الدوري (المجمع V20)', 'V20'),
+    ('duri',   'duri.json',   'مصحف المجمع الرقمي: رواية الدوري عن أبي عمرو', 'الدوري', 'البصري',        'V20'),
     ('warsh',  'warsh.json',  'مصحف المجمع الرقمي: رواية ورش عن نافع',       'ورش',    'المدني الأخير', 'V30'),
     ('shubah', 'shubah.json', 'مصحف المجمع الرقمي: رواية شعبة عن عاصم',      'شعبة',   'الكوفي',        'V30'),
-    ('susi',   'susi.json',   'مصحف المجمع الرقمي: رواية السوسي عن أبي عمرو', 'السوسي', 'عدّ مصحف السوسي (المجمع V30)', 'V30'),
+    ('susi',   'susi.json',   'مصحف المجمع الرقمي: رواية السوسي عن أبي عمرو', 'السوسي', 'البصري',        'V30'),
 ]
 DURI_PARENT = 'أبو عمرو'
+# ترقيم مصحفي الدوري والسوسي لا يوافق العدّ البصري (البقرة فيهما 285)، فلا تؤخذ منهما رؤوس الآي،
+# ويُبنى البصري من «البيان» للداني (scripts/count_from_dani.py). انظر docs/findings.md.
+NO_ENDS = {'duri', 'susi'}
 
 ALEFS = set('أإآٱ') | {chr(c) for c in range(0x0870, 0x0883)}
 LETTERS = re.compile(r'[ء-غف-ي]')
@@ -195,9 +198,6 @@ def main(src, out):
     load = f"""-- يُحمَّل من مجلد الإخراج نفسه: psql -d marqum -f load.sql
 SET search_path = quran, public;
 BEGIN;
-INSERT INTO count_systems (name, provisional, notes) VALUES
- ('عدّ مصحف الدوري (المجمع V20)', true, 'مجموعه 6217 آية، ولم يُتحقق بعد من نسبته'),
- ('عدّ مصحف السوسي (المجمع V30)', true, 'مجموعه 6218 آية، ويخالف مصحف الدوري في الملك وحدها');
 {chr(10).join(ed_sql)}
 SELECT setval('editions_id_seq', (SELECT max(id) FROM editions));
 
@@ -208,19 +208,13 @@ SELECT setval('words_id_seq', (SELECT max(id) FROM words));
 
 CREATE TEMP TABLE _ends (ed text, word_id bigint, surah_no smallint, ayah_no smallint);
 \\copy _ends FROM 'ayah_ends.tsv'
--- طبعتان على عدّ واحد (حفص وشعبة، قالون وورش): تؤخذ رؤوس الآي من الأولى
+-- طبعتان على عدّ واحد (حفص وشعبة، قالون وورش): تؤخذ رؤوس الآي من الأولى.
+-- ولا تؤخذ من مصحفي الدوري والسوسي. ثم يُحمَّل load_dani.sql (المدني الأول والدمشقي والبصري ومواضع الخلاف).
 INSERT INTO ayah_ends (count_system_id, word_id, surah_no, ayah_no)
 SELECT DISTINCT ON (e.count_system_id, x.word_id) e.count_system_id, x.word_id, x.surah_no, x.ayah_no
 FROM _ends x JOIN editions e ON e.id = CASE x.ed {' '.join(f"WHEN '{k}' THEN {i}" for i, (k, *_) in enumerate(EDITIONS, 1))} END
+WHERE x.ed NOT IN ({', '.join(f"'{k}'" for k in sorted(NO_ENDS))})
 ORDER BY e.count_system_id, x.word_id, e.id;
-
--- مواضع الخلاف في العدّ: كلمة هي رأس آية في بعض الأعداد المتوفرة دون بعض
-INSERT INTO count_disputes (word_id)
-SELECT word_id FROM ayah_ends GROUP BY word_id
-HAVING count(*) < (SELECT count(DISTINCT count_system_id) FROM ayah_ends);
-INSERT INTO count_dispute_positions (dispute_id, count_system_id, counted)
-SELECT d.id, cs.id, EXISTS (SELECT 1 FROM ayah_ends ae WHERE ae.word_id = d.word_id AND ae.count_system_id = cs.id)
-FROM count_disputes d CROSS JOIN (SELECT DISTINCT count_system_id AS id FROM ayah_ends) cs;
 COMMIT;
 """
     open(os.path.join(out, 'load.sql'), 'w', encoding='utf8').write(load)
