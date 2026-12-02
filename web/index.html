@@ -14,6 +14,7 @@
 <body>
 <header class="site-h">
   <a class="brand" href="#" aria-label="مرقوم، الصفحة الأولى"><svg class="logo" viewBox="0 0 120 120" aria-hidden="true"></svg><span>مرقوم</span></a>
+  <nav class="sn" aria-label="أقسام الموقع"><a href="./" aria-current="page">المصحف</a><a href="mutun.html">المتون</a><a href="abhath.html">الأبحاث</a></nav>
   <div class="ctrls">
     <label class="fld"><span>الرواية</span><select id="riwaya"></select></label>
     <label class="fld"><span>الطبعة</span><select id="layout">
@@ -31,12 +32,14 @@
     <button class="nb" id="prev" type="button" aria-label="الصفحة السابقة">→</button>
     <label class="fld sm"><span>السورة</span><select id="surah"></select></label>
     <label class="fld sm"><span>الجزء</span><select id="juz"></select></label>
+    <label class="fld sm"><span>الحزب</span><select id="hizb"></select></label>
     <label class="fld sm"><span>الصفحة</span><input id="page" type="number" min="1" max="604" inputmode="numeric"></label>
     <button class="nb" id="next" type="button" aria-label="الصفحة التالية">←</button>
   </div>
   <div class="layers">
     <label class="tg"><input type="checkbox" id="ly-diff" checked><span class="sw"></span>فروق الرسم والنقط</label>
     <label class="tg"><input type="checkbox" id="ly-count" checked><span class="sw"></span>مواضع الخلاف في العدّ</label>
+    <label class="tg"><input type="checkbox" id="ly-div" checked><span class="sw"></span>التحزيب في المصاحف الأخرى</label>
   </div>
 </div>
 <p class="note" id="mode-note"></p>
@@ -62,6 +65,7 @@
     <p>مرقوم مصحف تفاعلي لعلوم رسم المصحف وضبطه وعدّ آيه. الصفحات صفحات مصحف المدينة النبوية بطبعتيه (1405هـ و1421هـ) بخطوط صفحاته، والنص في الروايات السبع من مصاحف مجمع الملك فهد الرقمية.</p>
     <h3>كيف تستعمله</h3>
     <ul>
+      <li>في هامش الصفحة علامة ۞ عند بداية كل حزب وربع (أو ثمن) في مصحف الرواية المختارة، والنقاط الملوّنة بجانبها مواضع علامات المصاحف الأخرى.</li>
       <li>انقر أي كلمة لترى نصها في الروايات السبع، وهيكل رسمها، ورقم آيتها في كل عدّ، وموضعها في الطبعة الأخرى.</li>
       <li>اختر رواية غير حفص لترى صفحات مصحف المدينة نفسها بنص تلك الرواية ورؤوس آيها على عدّها.</li>
       <li>الكلمة الحمراء اختلفت المصاحف في هيكل رسمها (زيادة حرف أو نقصه أو إبداله)، والذهبية رسمها واحد ونقطها مختلف فيحتمل الرسم القراءتين (مثل يعملون وتعملون)، والنقطة تحت الكلمة موضع خلاف في العدّ. في خط الصفحة يُعلَّم كل موضع فيه فرق بين الروايات السبع، وفي غيره ما خالفت فيه الرواية المختارة حفصًا.</li>
@@ -75,12 +79,14 @@
     <ul>
       <li>عدّ مصحفَي الدوري والسوسي مأخوذ من ترقيم ملفيهما، ولم يُتحقق بعد من موافقته للعدّ البصري، فهو معلَّم «مؤقت».</li>
       <li>صفحات الروايات غير حفص هي صفحات مصحف المدينة لحفص للمقارنة، لا صفحات مصاحف تلك الروايات المطبوعة.</li>
-      <li>الأعداد المتوفرة الآن: المدني الأخير، والمكي، والكوفي، وعدّا مصحفي الدوري والسوسي. والتحزيب والأرباع لم تُدخل بعد.</li>
+      <li>الأعداد المتوفرة الآن: المدني الأخير، والمكي، والكوفي، وعدّا مصحفي الدوري والسوسي.</li>
+      <li>التحزيب: مصاحف حفص وشعبة والبزي على أجزاء المشارقة وأحزابهم وأرباعهم (240 ربعًا). ومصاحف قالون وورش والدوري والسوسي على أثمان المغاربة، وتظهر علاماتها كما في المصحف؛ والأثمان التي تبدأ بها السور غير معلَّمة في ملفات المجمع، فلم تُدخل بعد، ولذلك لا تُرقَّم أحزابها.</li>
     </ul>
     <p class="muted">الكود والبيانات: <a href="https://github.com/aymanalsoed-beep/marqum">github.com/aymanalsoed-beep/marqum</a></p>
   </div>
 </div>
 
+<script src="common.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

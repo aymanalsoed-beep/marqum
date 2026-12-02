@@ -77,6 +77,13 @@ def main(db, data, out):
                                    "LEFT JOIN qiraat_variant_readers vr ON vr.variant_id = v.id LEFT JOIN readers r ON r.id = vr.reader_id "
                                    "GROUP BY v.id, v.word_id, v.reading ORDER BY v.id"):
         qiraat[int(w)].append([reading, names])
+    # التحزيب: لكل كلمة يبدأ بها قسم {رقم النظام: رقم الربع أو العلامة}
+    schemes = [(int(i), n) for i, n in q(db, 'SELECT id, name FROM division_schemes WHERE id IN (SELECT scheme_id FROM divisions) ORDER BY id')]
+    divs = defaultdict(dict)
+    for sid, unit, num, w in q(db, "SELECT scheme_id, unit, number, start_word_id FROM divisions WHERE unit IN ('rub', 'thumn')"):
+        divs[int(w)][int(sid)] = int(num)
+    ed_scheme = {int(e): int(s) for e, s in q(db, 'SELECT id, division_scheme_id FROM editions WHERE division_scheme_id IS NOT NULL')}
+    MASH = schemes[0][0]
     layout = defaultdict(dict)  # edition -> word -> (page, line, glyph)
     for e, w, p, l, g in q(db, 'SELECT edition_id, word_id, page, line, glyph FROM edition_layout'):
         layout[int(e)][int(w)] = (int(p), int(l), g or None)
@@ -118,6 +125,7 @@ def main(db, data, out):
         pages = max(p for p, _ in lines[e])
         dirn = os.path.join(out, tag); os.makedirs(dirn, exist_ok=True)
         surah_start, juz_start = {}, {1: 1}
+        rub_now, page_rub, hizb_start = 1, {}, {}
         for page in range(1, pages + 1):
             plines = []
             for line in range(1, 16):
@@ -151,17 +159,26 @@ def main(db, data, out):
                     if disputes.get(w): tok['d'] = disputes[w]
                     if qiraat.get(w): tok['q'] = qiraat[w]
                     if bas: tok['bas'] = 1
+                    if divs.get(w): tok['v'] = divs[w]
                     o = layout[other].get(w)
                     if o: tok['x'] = [o[0], o[1]]
                     toks.append(((s, sl), tok))
                     if (s, tok['a'][used_cs.index(KUFI)]) in JUZ and not bas:
                         juz_start.setdefault(JUZ.index((s, tok['a'][used_cs.index(KUFI)])) + 1, page)
+                for _, t in toks:
+                    if 'v' in t and MASH in t['v']:
+                        k = t['v'][MASH]
+                        if k % 4 == 1: hizb_start.setdefault((k - 1) // 4 + 1, page)
                 toks += markers.get((page, line), [])
                 toks.sort(key=lambda x: x[0])
                 plines.append({'t': 'a', 'c': 1 if centered else 0, 'k': [x[1] for x in toks]})
-            json.dump({'p': page, 'l': plines}, open(os.path.join(dirn, f'{page}.json'), 'w', encoding='utf8'),
+            page_rub[page] = rub_now
+            for L in plines:
+                for t in L.get('k', []):
+                    if 'v' in t and MASH in t['v']: rub_now = t['v'][MASH]
+            json.dump({'p': page, 'r': page_rub[page], 'l': plines}, open(os.path.join(dirn, f'{page}.json'), 'w', encoding='utf8'),
                       ensure_ascii=False, separators=(',', ':'))
-        meta_layouts[tag] = {'edition': e, 'pages': pages, 'surah_start': surah_start, 'juz_start': juz_start}
+        meta_layouts[tag] = {'edition': e, 'pages': pages, 'surah_start': surah_start, 'juz_start': juz_start, 'hizb_start': hizb_start}
         print(tag, pages, 'صفحة', 'أجزاء:', [juz_start.get(j) for j in range(1, 31)])
 
     counts = defaultdict(dict)
@@ -172,7 +189,8 @@ def main(db, data, out):
     meta = {
         'surahs': [{'n': n, 'name': surahs[n], 'ayat': {c: counts[n].get(c) for c in used_cs}} for n in sorted(surahs)],
         'count_systems': [{'id': c, 'name': cs[c][0], 'provisional': cs[c][1]} for c in used_cs],
-        'riwayat': [{'id': e, 'name': n, 'font': f, 'title': eds[e][0], 'count': eds[e][1]} for e, n, f in RIWAYAT],
+        'riwayat': [{'id': e, 'name': n, 'font': f, 'title': eds[e][0], 'count': eds[e][1], 'scheme': ed_scheme.get(e)} for e, n, f in RIWAYAT],
+        'schemes': [{'id': i, 'name': n, 'mash': i == MASH, 'riwayat': [e for e, *_ in RIWAYAT if ed_scheme.get(e) == i]} for i, n in schemes],
         'layouts': meta_layouts,
         'juz': JUZ,
     }

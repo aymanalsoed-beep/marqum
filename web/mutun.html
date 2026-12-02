@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مرقوم · المتون</title>
+<meta name="description" content="متون رسم المصحف وضبطه وعدّ آيه مع شرح كل بيت: عقيلة أتراب القصائد، وذيل مورد الظمآن، وناظمة الزهر.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='40' fill='%2314213D' stroke='%23E9B44C' stroke-width='6'/%3E%3C/svg%3E">
+</head>
+<body class="doc">
+<header class="site-h">
+  <a class="brand" href="./" aria-label="مرقوم، المصحف"><svg class="logo" viewBox="0 0 120 120" aria-hidden="true"></svg><span>مرقوم</span></a>
+  <nav class="sn" aria-label="أقسام الموقع"><a href="./">المصحف</a><a href="mutun.html" aria-current="page">المتون</a><a href="abhath.html">الأبحاث</a></nav>
+  <div class="ctrls">
+    <button class="ib sq" id="btn-theme" type="button" aria-label="تبديل الوضع الليلي"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+<main class="wrap" id="main">
+<p class="lead" id="lead">متون علوم رسم المصحف وضبطه وعدّ آيه، كل بيت وتحته شرحه من شرح معتمد، منقولًا بلفظه ومعزوًّا إلى موضعه من المطبوع.</p>
+<div id="list" class="cards"></div>
+<article id="matn" hidden></article>
+</main>
+<script src="common.js"></script>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ar = n => Number(n).toLocaleString('ar-EG', {useGrouping:false});
+const J = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+let IDX = [], only = false;
+const para = t => esc(t).split('\n').map(p => `<p>${p.replace(/﴿([^﴾]*)﴾/g, '<span class="ay">﴿$1﴾</span>')}</p>`).join('');
+function cards() {
+  document.getElementById('list').innerHTML = IDX.map(m => `<a class="card" href="#${m.id}">
+    <span class="tag">${esc(m.fann)}</span><h2>${esc(m.title)}</h2><p class="by">${esc(m.nazim)}</p>
+    <p class="meta">${ar(m.count)} بيتًا${m.partial ? ` (المنقول: ${esc(m.partial)})` : ''}${m.sharh ? ` · الشرح: ${esc(m.sharh.book)}، ${esc(m.sharh.author)}` : ''}</p>
+    <div class="prog" title="الأبيات المشروحة"><i style="width:${(100 * m.covered / m.count).toFixed(1)}%"></i></div>
+    <p class="meta">شُرح منها ${ar(m.covered)} بيتًا حتى الآن</p></a>`).join('');
+}
+function sharhHTML(it, sh) {
+  return `<div class="sh"><div class="sh-h">${it.from === it.to ? `شرح البيت ${ar(it.from)}` : `شرح الأبيات ${ar(it.from)}–${ar(it.to)}`}</div>
+    ${it.bayan ? `<div class="bayan"><b>بيان مرقوم:</b> ${esc(it.bayan)}</div>` : ''}
+    <div class="q">${para(it.text)}</div>
+    ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
+    <cite>${esc(sh.book)}، ${esc(sh.author)}، ${esc(it.loc)}</cite></div>`;
+}
+async function show(id) {
+  const list = document.getElementById('list'), art = document.getElementById('matn'), lead = document.getElementById('lead');
+  if (!id) { list.hidden = lead.hidden = false; art.hidden = true; document.title = 'مرقوم · المتون'; return; }
+  const m = await J(`data/mutun/${id}.json`);
+  const sh = m.sharh, after = {};
+  if (sh) sh.items.forEach(it => (after[it.to] = after[it.to] || []).push(it));
+  const has = new Set(); if (sh) sh.items.forEach(it => { for (let n = it.from; n <= it.to; n++) has.add(n); });
+  let h = `<a class="back" href="#">→ كل المتون</a><h1>${esc(m.title)}</h1>
+    <dl class="info">${Object.entries(m.meta).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
+    ${sh ? `<dt>الشرح</dt><dd>${esc(sh.book)}، ${esc(sh.author)}${sh.edition ? `. ${esc(sh.edition)}` : ''}</dd>` : ''}</dl>
+    <label class="tg"><input type="checkbox" id="only" ${only ? 'checked' : ''}> الأبيات المشروحة وحدها</label>
+    <nav class="toc">${m.secs.map((s, i) => `<a href="#${id}/s${i}">${esc(s.t)}</a>`).join('')}</nav>`;
+  m.secs.forEach((s, i) => {
+    const vs = s.v.filter(v => !only || has.has(v[0]));
+    if (!vs.length) return;
+    h += `<section id="${id}-s${i}"><h2>${esc(s.t)}${s.loc ? ` <small>${esc(s.loc)}</small>` : ''}</h2>`;
+    vs.forEach(([n, a, b]) => {
+      h += `<div class="bt${has.has(n) ? ' has' : ''}" id="${id}-v${n}"><span class="n">${ar(n)}</span><span class="h1">${esc(a)}</span><span class="h2">${esc(b)}</span></div>`;
+      (after[n] || []).forEach(it => h += sharhHTML(it, sh));
+    });
+    h += '</section>';
+  });
+  art.innerHTML = h; list.hidden = lead.hidden = true; art.hidden = false; document.title = `مرقوم · ${m.title}`;
+  document.getElementById('only').onchange = e => { only = e.target.checked; show(id); };
+}
+function route() {
+  const [id, sec] = location.hash.slice(1).split('/');
+  show(id).then(() => { if (sec) { const el = document.getElementById(`${id}-${sec}`); if (el) el.scrollIntoView(); } else scrollTo(0, 0); })
+    .catch(() => { document.getElementById('matn').innerHTML = '<p>تعذّر تحميل المتن.</p>'; });
+}
+drawLogo(); initTheme();
+J('data/mutun/index.json').then(d => { IDX = d; cards(); route(); });
+addEventListener('hashchange', route);
+</script>
+</body>
+</html>
