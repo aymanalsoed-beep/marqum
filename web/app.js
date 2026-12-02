@@ -358,14 +358,45 @@ function dabtRow(m) {
   const ex = m.ex ? `<div class="ex"><span class="qt" style="font-family:'rw-hafs'">${esc(m.ex[0])}</span><small>${esc(m.ex[1])}</small></div>` : '';
   return `<tr><td class="mk-g" style="font-family:'rw-hafs'">${esc(g)}</td><td><b>${esc(m.name)}</b>${m.qayd ? ` <span class="muted">(${esc(m.qayd)})</span>` : ''}<p>«${esc(m.text)}» <span class="muted">${esc(m.loc)}</span></p>${ex}</td></tr>`;
 }
-async function showDabt() {
-  $('#dabt').hidden = false;
-  const D = await loadDabt();
-  if (!D) { $('#dabt-b').innerHTML = '<p class="muted">تعذّر التحميل.</p>'; return; }
-  $('#dabt-b').innerHTML = `<p>${esc(D.intro)}</p><p class="muted">المصدر: ${esc(D.book)}، ${esc(D.author)}.</p>
+let HSN = null;
+function hsnCard(m) {
+  const q = (lbl, t, cls) => t ? `<div class="${cls}"><b>${lbl}</b><p>«${esc(t)}»</p></div>` : '';
+  const tag = m.sharq || m.gharb ? ' <span class="tag r">مختلف</span>' : ' <span class="tag g">متفق</span>';
+  return `<details class="hs"><summary>${esc(m.name)}${m.nass ? '' : tag}</summary>
+    ${q('محل الاتفاق', m.ittifaq, 'hs-i')}${q('النص', m.nass, 'hs-i')}
+    ${m.sharq || m.gharb ? `<div class="hs-g">${q('المشارقة', m.sharq, 'hs-s')}${q('المغاربة', m.gharb, 'hs-m')}</div>` : ''}
+    ${m.wajh_sharq || m.wajh_gharb ? `<div class="hs-g">${q('توجيه المشارقة', m.wajh_sharq, 'hs-s')}${q('توجيه المغاربة', m.wajh_gharb, 'hs-m')}</div>` : ''}
+    ${q('التوجيه', m.wajh, 'hs-i')}<p class="muted">${esc(m.loc)}</p></details>`;
+}
+function hsnHtml(H) {
+  let html = `<p>${esc(H.intro)}</p><p class="muted">المصدر: ${esc(H.book)}، ${esc(H.author)}، ${esc(H.parts)}.</p>`;
+  let topic = '';
+  for (const m of H.items) {
+    if (m.topic !== topic) { topic = m.topic; html += `<h3>${esc(topic)}</h3>`; }
+    html += hsnCard(m);
+  }
+  return html;
+}
+async function showDabt(tab) {
+  const box = $('#dabt');
+  box.hidden = false;
+  tab = (typeof tab === 'string' && tab) || box.dataset.tab || 'hafs';
+  box.dataset.tab = tab;
+  const tabs = `<div class="dtabs"><button type="button" data-dtab="hafs" aria-pressed="${tab === 'hafs'}">مصحف المدينة (حفص)</button><button type="button" data-dtab="hsn" aria-pressed="${tab === 'hsn'}">المشارقة والمغاربة</button></div>`;
+  let body;
+  if (tab === 'hsn') {
+    if (!HSN) HSN = await fetch('data/dabt_hasanin.json').then(r => r.json()).catch(() => null);
+    body = HSN ? hsnHtml(HSN) : '<p class="muted">تعذّر التحميل.</p>';
+  } else {
+    const D = await loadDabt();
+    body = !D ? '<p class="muted">تعذّر التحميل.</p>' : `<p>${esc(D.intro)}</p><p class="muted">المصدر: ${esc(D.book)}، ${esc(D.author)}.</p>
     <h3>اصطلاحات الضبط</h3><table class="dt">${D.dabt.map(dabtRow).join('')}</table>
     <h3>علامات الوقف</h3><table class="dt">${D.waqf.map(dabtRow).join('')}</table>
-    <p class="muted">مصاحف الروايات المغربية (قالون وورش والدوري والسوسي) لها اصطلاحات ضبط أخرى، كالنقطة موضعَ الهمزة، وتُضاف من مصدر موثق.</p>`;
+    <p class="muted">للفروق بين ضبط المصاحف المشرقية والمغربية (ورش وقالون) انظر تبويب «المشارقة والمغاربة».</p>`;
+  }
+  const out = $('#dabt-b');
+  out.innerHTML = tabs + body;
+  out.querySelectorAll('[data-dtab]').forEach(b => { b.onclick = () => showDabt(b.dataset.dtab); });
 }
 
 /* ---------- البدء ---------- */
