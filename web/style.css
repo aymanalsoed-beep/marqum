@@ -3,7 +3,7 @@
   --q:"Amiri Quran","Amiri",serif; --serif:"Amiri","Noto Naskh Arabic",serif; --brandf:"Aref Ruqaa","Amiri",serif; --ui:"IBM Plex Sans Arabic",system-ui,sans-serif;
   --paper:#F3F4F7; --surface:#FFFFFF; --page:#FFFDF7; --ink:#141B2D; --muted:#5B6478; --line:#DDE1EA;
   --brand:#14213D; --onbrand:#F3EBD3; --gold:#A6731A; --goldb:#E9B44C; --dabt:#C0392B;
-  --c-m2:#4F9A7E; --c-mk:#B0782A; --c-ku:#8E3B46; --c-ba:#6B5B95;
+  --c-m1:#2E7D8C; --c-m2:#4F9A7E; --c-sh:#9A8A2E; --c-mk:#B0782A; --c-ku:#8E3B46; --c-ba:#6B5B95;
   --s1:#8E3B46; --s3:#2E8A6E; --s4:#3F6E8C; --s5:#6B5B95;
   --hl:rgba(233,180,76,.28); --sel:rgba(233,180,76,.55);
   color-scheme:light;
@@ -12,13 +12,13 @@
   :root:not([data-theme="light"]){
     --paper:#0C1222; --surface:#131B30; --page:#121A2E; --ink:#E8E6DF; --muted:#9AA3B8; --line:#26304A;
     --brand:#070B16; --gold:#E9B44C; --dabt:#EF6F61; --hl:rgba(233,180,76,.22); --sel:rgba(233,180,76,.45);
-    --c-m2:#6DBB9C; --c-mk:#D69A4A; --c-ku:#D07380; --c-ba:#9D8CC8; color-scheme:dark;
+    --c-m1:#5BB4C4; --c-m2:#6DBB9C; --c-sh:#CDBB57; --c-mk:#D69A4A; --c-ku:#D07380; --c-ba:#9D8CC8; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --paper:#0C1222; --surface:#131B30; --page:#121A2E; --ink:#E8E6DF; --muted:#9AA3B8; --line:#26304A;
   --brand:#070B16; --gold:#E9B44C; --dabt:#EF6F61; --hl:rgba(233,180,76,.22); --sel:rgba(233,180,76,.45);
-  --c-m2:#6DBB9C; --c-mk:#D69A4A; --c-ku:#D07380; --c-ba:#9D8CC8; color-scheme:dark;
+  --c-m1:#5BB4C4; --c-m2:#6DBB9C; --c-sh:#CDBB57; --c-mk:#D69A4A; --c-ku:#D07380; --c-ba:#9D8CC8; color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
