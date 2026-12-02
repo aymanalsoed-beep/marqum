@@ -17,4 +17,5 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/db/schema.sql"
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/db/seed/001_reference.sql"
 (cd "$WORK/import" && psql -v ON_ERROR_STOP=1 -q -d "$DB" -f load.sql && psql -v ON_ERROR_STOP=1 -q -d "$DB" -f load_layouts.sql)
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f "$ROOT/db/seed/003_examples.sql"
+python3 -I "$ROOT/scripts/import_divisions.py" "$WORK" "$DB"
 echo "تم. الملفات الوسيطة في $WORK"
