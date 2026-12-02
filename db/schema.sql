@@ -163,7 +163,7 @@ CREATE TABLE count_systems (
     notes       text
 );
 COMMENT ON COLUMN count_systems.provisional IS 'عدّ مأخوذ من طبعة لم يُتحقق بعد من نسبته إلى أحد الأعداد المعروفة';
-COMMENT ON TABLE count_systems IS 'المدني الأول، المدني الأخير، المكي، الشامي، البصري، الكوفي (والحمصي)';
+COMMENT ON TABLE count_systems IS 'المدني الأول، المدني الأخير، المكي، الدمشقي، البصري، الكوفي، الحمصي (والدمشقي والحمصي هما العدّ الشامي)';
 
 CREATE TABLE ayah_ends (
     count_system_id int NOT NULL REFERENCES count_systems(id),

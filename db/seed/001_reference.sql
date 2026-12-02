@@ -23,7 +23,7 @@ FROM q JOIN ins ON ins.name = q.name
 CROSS JOIN LATERAL (VALUES (q.r1, 1), (q.r2, 2)) AS r(name, n);
 
 INSERT INTO count_systems (name) VALUES
- ('المدني الأول'), ('المدني الأخير'), ('المكي'), ('الشامي'), ('البصري'), ('الكوفي'), ('الحمصي');
+ ('المدني الأول'), ('المدني الأخير'), ('المكي'), ('الدمشقي'), ('البصري'), ('الكوفي'), ('الحمصي');
 
 INSERT INTO amsar_masahif (name) VALUES
  ('المدني'), ('المكي'), ('الشامي'), ('البصري'), ('الكوفي'), ('الإمام');
