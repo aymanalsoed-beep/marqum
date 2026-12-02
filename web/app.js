@@ -8,8 +8,8 @@ const LAY_NAME = {v1: 'طبعة 1405هـ', v2: 'طبعة 1421هـ'};
 const store = {get(k) { try { return localStorage.getItem('marqum-' + k); } catch (e) { return null; } },
                set(k, v) { try { localStorage.setItem('marqum-' + k, v); } catch (e) {} }};
 
-let META, RW = {}, CSI = {}, SCH = {};
-const S = {lay: 'v2', page: 1, rw: 1, sel: null, diff: true, count: true, div: true};
+let META, RW = {}, CSI = {}, SCH = {}, KI = 0, DABT = null, SRCH = null;
+const S = {lay: 'v2', page: 1, rw: 1, sel: null, diff: true, count: true, div: true, hl: null};
 const cache = {}, fonts = {}, toks = new Map();
 
 /* ---------- البيانات والخطوط ---------- */
@@ -55,7 +55,7 @@ function lineHTML(L, glyph, rw) {
   }
   if (L.t === 'b') return `<div class="ln bsm">﷽</div>`;
   const cs = RW[rw].count, sc = RW[rw].scheme;
-  let h = '', main = '', dots = '';
+  let h = '', main = '', dots = '', cx = false, dx = false;
   for (const w of L.k) {
     if (w.m !== undefined) {           // رأس آية من خط الصفحة (حفص)
       if (glyph) h += `<span class="mk">${w.g}</span>`;
@@ -65,10 +65,13 @@ function lineHTML(L, glyph, rw) {
     if (w.v) {
       if (sc && w.v[sc] && !main) main = divMarker(sc, w.v[sc]);
       if (S.div) for (const sid in w.v) if (+sid !== sc) dots += `<i style="background:var(--s${sid})" title="${esc(divLabel(+sid, w.v[sid], true))}"></i>`;
+      if (S.div && divDiff(w)) dx = true;
     }
+    if (S.count && w.d) cx = true;
     const cls = ['w'];
     if (S.count && w.d) cls.push('cd');
     if (S.sel === w.i) cls.push('on');
+    if (S.hl && w.s === S.hl[0] && w.a[KI] === S.hl[1] && !w.bas) cls.push('hl');
     if (glyph) {
       if (!w.g) continue;               // كلمة ليست في مصحف حفص، أو موصولة بما قبلها في خط الصفحة
       if (S.diff) cls.push(diffClass(w, 1));
@@ -84,7 +87,9 @@ function lineHTML(L, glyph, rw) {
       if (w.e && w.e[cs] && !(w.bas && !w.e[cs])) h += `<span class="mk">۝${ar(w.e[cs])}</span>`;
     }
   }
-  const mg = main || dots ? `<span class="mg">${main}${dots ? `<span class="dots">${dots}</span>` : ''}</span>` : '';
+  const fl = (cx ? '<i class="lg cx" title="في هذا السطر موضع اختلفت فيه المصاحف في العدّ"></i>' : '') +
+             (dx ? '<i class="lg dx" title="في هذا السطر قسم يبدأ في بعض المصاحف دون بعض"></i>' : '');
+  const mg = main || dots || fl ? `<span class="mg">${main}${dots ? `<span class="dots">${dots}</span>` : ''}${fl ? `<span class="fl">${fl}</span>` : ''}</span>` : '';
   return `<div class="ln${L.c ? ' c' : ''}">${h}${mg}</div>`;
 }
 
@@ -109,6 +114,27 @@ function divMarker(sid, k) {
   }
   return `<span class="dm" title="${esc(divLabel(sid, k, true))}"><b>۞</b>${sub ? `<small>${sub}</small>` : ''}</span>`;
 }
+// موضع خلاف في التحزيب: ثُمن في بعض مصاحف المغاربة دون بعض، أو ربع للمشارقة لا يقابله ثُمن عند أحد منهم.
+// ويُستثنى أول السورة لأن أثمان أوائل السور ناقصة من ملفات المجمع للمغاربة (w.f تضعه markFirst)
+function divDiff(w) {
+  if (!w.v) return false;
+  const mash = META.schemes.find(x => x.mash).id, mag = META.schemes.filter(x => !x.mash).map(x => x.id);
+  const n = mag.filter(id => w.v[id]).length;
+  if (n && n < mag.length) return !w.f;
+  return !!w.v[mash] && !n && !w.f;
+}
+function markFirst(data) {
+  let prev = null;
+  for (const L of data.l) {
+    if (L.t === 's') { prev = -1; continue; }
+    for (const w of L.k || []) {
+      if (!w.i) continue;
+      if (w.bas) { w.f = true; continue; }
+      if (prev === null) prev = w.s;
+      w.f = prev !== w.s; prev = w.s;
+    }
+  }
+}
 function hizbOf(data) {
   // الربع الجاري عند أول الصفحة، أو الربع الذي تبدأ به الصفحة
   const sid = META.schemes[0].id;
@@ -131,9 +157,11 @@ function surahOf(data) {
 
 function pageHTML(data, glyph, rw, fam) {
   const s = surahOf(data), sname = META.surahs[s - 1].name;
+  markFirst(data);
+  const mashRw = !RW[rw].scheme || SCH[RW[rw].scheme].mash;
   const body = data.l.map(L => lineHTML(L, glyph, rw)).join('');
   return `<article class="pg" data-p="${data.p}">
-    <div class="pg-h"><span>سورة ${esc(sname)}</span><span>الحزب ${ar(hizbOf(data))} · الجزء ${ar(juzOf(data.p))}</span></div>
+    <div class="pg-h"><span>سورة ${esc(sname)}</span><span>${mashRw ? `الحزب ${ar(hizbOf(data))} · الجزء ${ar(juzOf(data.p))}` : 'على أثمان المغاربة'}</span></div>
     <div class="frame ${glyph ? 'gl' : 'tx'}" style="font-family:${glyph ? `'${fam}'` : `'rw-${RW[rw].font}'`}">${body}</div>
     <div class="pg-f">${ar(data.p)}</div></article>`;
 }
@@ -208,6 +236,12 @@ function showWord(id) {
   let h = `<h2>سورة ${esc(sur.name)}</h2><p class="loc">${w.bas ? 'البسملة' : `الآية ${ar(ku)} في العدّ الكوفي`}</p>
     <div class="big" style="font-family:'rw-${RW[S.rw].font}'">${esc(textOf(w, S.rw) || big)}</div>`;
 
+  // علامات الضبط في الكلمة (نص حفص)
+  if (DABT && w.h) {
+    const seen = DABT.dabt.concat(DABT.waqf).filter(m => m.c && !m.nomatch && (!m.in || w.h.includes(m.in)) && m.c.split(' ').some(ch => w.h.includes(ch)));
+    if (seen.length) h += `<h3>علامات الضبط فيها</h3><ul class="dl">${seen.map(m => `<li><b>${esc(m.name)}</b>: ${esc(m.text)}</li>`).join('')}</ul>`;
+  }
+
   // الروايات
   h += `<h3>الكلمة في الروايات السبع</h3><table class="rw">`;
   const hr = w.r ? w.r[1] : undefined;
@@ -251,7 +285,8 @@ function showWord(id) {
       h += `<i style="background:var(--s${sch.id})"></i><span>${esc(schemeShort(sch))}</span><b style="font-family:var(--ui);font-size:13px">${k ? esc(divLabel(sch.id, k)) : '<span class="muted">لا يبدأ هنا قسم</span>'}</b>`;
     }
     h += `</div>`;
-    if (META.schemes.some(sch => !w.v[sch.id])) h += `<p class="muted">موضع خلاف بين المصاحف: بعضها يبدأ هنا قسمًا وبعضها لا.</p>`;
+    if (divDiff(w)) h += `<div class="callout" style="border-color:var(--dabt)"><b>موضع خلاف في التحزيب:</b> بعض المصاحف يبدأ هنا قسمًا وبعضها لا.</div>`;
+    else if (w.f && META.schemes.some(sch => !w.v[sch.id])) h += `<p class="muted">أول سورة: أثمان أوائل السور ناقصة من ملفات المغاربة، فلا يُحكم هنا بخلاف.</p>`;
   }
 
   // القراءات
@@ -297,6 +332,42 @@ function buildIndex() {
   $('#index-table').innerHTML = h + '</tbody>';
 }
 
+/* ---------- البحث ---------- */
+// يطابق norm في scripts/build_search.py
+const norm = t => t.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u08f0-\u08f3۞۩0-9٠-٩]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+async function search(q) {
+  const nq = norm(q), out = $('#search-r'), st = $('#search-s');
+  if (nq.length < 2) { out.innerHTML = ''; st.textContent = 'اكتب حرفين على الأقل.'; return; }
+  st.textContent = 'جارٍ البحث…';
+  if (!SRCH) SRCH = await fetch('data/search.json').then(r => r.json());
+  const hits = SRCH.filter(r => r[5].includes(nq) || (r[6] && r[6].includes(nq)));
+  st.textContent = hits.length ? `${ar(hits.length)} آية${hits.length > 200 ? '، تظهر أول ٢٠٠ منها' : ''}.` : 'لا نتائج. جرّب كتابة الكلمة بالرسم أو بالإملاء.';
+  out.innerHTML = hits.slice(0, 200).map(r => `<li><button type="button" data-s="${r[0]}" data-a="${r[1]}" data-p2="${r[2]}" data-p1="${r[3]}">
+    <span class="ref">${esc(META.surahs[r[0] - 1].name)} ${ar(r[1])} · ص ${ar(S.lay === 'v2' ? r[2] : r[3])}</span>
+    <span class="qt" style="font-family:'rw-hafs'">${esc(r[4])}</span></button></li>`).join('');
+}
+
+/* ---------- علامات الضبط ---------- */
+async function loadDabt() {
+  if (!DABT) DABT = await fetch('data/dabt.json').then(r => r.json()).catch(() => null);
+  return DABT;
+}
+function dabtRow(m) {
+  const g = m.c ? m.c.split(' ').map(ch => '۝۞۩'.includes(ch) ? ch : 'ـ' + ch).join('  ') : '—';
+  const ex = m.ex ? `<div class="ex"><span class="qt" style="font-family:'rw-hafs'">${esc(m.ex[0])}</span><small>${esc(m.ex[1])}</small></div>` : '';
+  return `<tr><td class="mk-g" style="font-family:'rw-hafs'">${esc(g)}</td><td><b>${esc(m.name)}</b>${m.qayd ? ` <span class="muted">(${esc(m.qayd)})</span>` : ''}<p>«${esc(m.text)}» <span class="muted">${esc(m.loc)}</span></p>${ex}</td></tr>`;
+}
+async function showDabt() {
+  $('#dabt').hidden = false;
+  const D = await loadDabt();
+  if (!D) { $('#dabt-b').innerHTML = '<p class="muted">تعذّر التحميل.</p>'; return; }
+  $('#dabt-b').innerHTML = `<p>${esc(D.intro)}</p><p class="muted">المصدر: ${esc(D.book)}، ${esc(D.author)}.</p>
+    <h3>اصطلاحات الضبط</h3><table class="dt">${D.dabt.map(dabtRow).join('')}</table>
+    <h3>علامات الوقف</h3><table class="dt">${D.waqf.map(dabtRow).join('')}</table>
+    <p class="muted">مصاحف الروايات المغربية (قالون وورش والدوري والسوسي) لها اصطلاحات ضبط أخرى، كالنقطة موضعَ الهمزة، وتُضاف من مصدر موثق.</p>`;
+}
+
 /* ---------- البدء ---------- */
 function readHash() {
   const m = location.hash.match(/^#(v[12])\/(\d+)(?:\/(\d+))?/);
@@ -309,6 +380,7 @@ async function init() {
   META = await fetch('data/meta.json').then(r => r.json());
   META.riwayat.forEach(r => RW[r.id] = r);
   META.count_systems.forEach(c => CSI[c.id] = c);
+  KI = META.count_systems.findIndex(c => c.id === 6);
   META.schemes.forEach(c => SCH[c.id] = c);
   injectFontFaces();
   $('#riwaya').innerHTML = META.riwayat.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
@@ -341,6 +413,14 @@ async function init() {
     document.documentElement.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', dark ? 'light' : 'dark');
   };
   $('#btn-index').onclick = () => { $('#index').hidden = false; };
+  $('#btn-dabt').onclick = showDabt;
+  $('#btn-search').onclick = () => { $('#search').hidden = false; $('#search-q').focus(); };
+  $('#search-f').onsubmit = e => { e.preventDefault(); search($('#search-q').value); };
+  $('#search-r').addEventListener('click', e => {
+    const b = e.target.closest('button[data-s]'); if (!b) return;
+    S.hl = [+b.dataset.s, +b.dataset.a]; $('#search').hidden = true;
+    go(+(S.lay === 'v2' ? b.dataset.p2 : b.dataset.p1));
+  });
   $('#btn-about').onclick = () => { $('#about').hidden = false; };
   document.querySelectorAll('.drawer').forEach(d => d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('[data-close]')) d.hidden = true;
@@ -366,6 +446,7 @@ async function init() {
   window.addEventListener('hashchange', () => { if (readHash()) render(); });
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
   buildIndex();
+  loadDabt();
   render();
 }
 init();
