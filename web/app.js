@@ -8,7 +8,8 @@ const LAY_NAME = {v1: 'طبعة 1405هـ', v2: 'طبعة 1421هـ'};
 const store = {get(k) { try { return localStorage.getItem('marqum-' + k); } catch (e) { return null; } },
                set(k, v) { try { localStorage.setItem('marqum-' + k, v); } catch (e) {} }};
 
-let META, RW = {}, CSI = {}, SCH = {}, KI = 0, DABT = null, SRCH = null;
+let META, RW = {}, CSI = {}, SCH = {}, KI = 0, DABT = null, SRCH = null, AYAT = null;
+const READY = new Set();
 const S = {lay: 'v2', page: 1, rw: 1, sel: null, diff: true, count: true, div: true, hl: null};
 const cache = {}, fonts = {}, toks = new Map();
 
@@ -22,7 +23,7 @@ function pageFont(lay, n) {
   const fam = `pg-${lay}-${n}`;
   if (!fonts[fam]) {
     const ff = new FontFace(fam, `url(fonts/pages/${lay}/p${n}.ttf)`, {display: 'block'});
-    fonts[fam] = ff.load().then(x => { document.fonts.add(x); return fam; }).catch(() => fam);
+    fonts[fam] = ff.load().then(x => { document.fonts.add(x); READY.add(fam); return fam; }).catch(() => fam);
   }
   return fonts[fam];
 }
@@ -149,6 +150,10 @@ function juzOf(page) {
   for (let i = 1; i <= 30; i++) if (js[i] && js[i] <= page) j = i;
   return j;
 }
+function firstAyah(data, s) {
+  for (const L of data.l) if (L.t === 'a') for (const w of L.k) if (w.s === s && w.a && w.a[KI]) return w.a[KI];
+  return 1;
+}
 function surahOf(data) {
   for (const L of data.l) if (L.t === 'a') for (const w of L.k) if (w.s) return w.s;
   for (const L of data.l) if (L.t === 's') return L.s;
@@ -185,14 +190,15 @@ async function render() {
   const L = META.layouts[S.lay], max = L.pages;
   S.page = Math.min(Math.max(1, S.page), max);
   const pages = two ? [S.page % 2 ? S.page : S.page - 1].flatMap(p => p + 1 <= max ? [p, p + 1] : [p]) : [S.page];
-  const glyph = S.rw === 1;
+  const want = S.rw === 1, fontsP = want ? Promise.all(pages.map(p => pageFont(S.lay, p))) : null;
+  const glyph = want && pages.every(p => READY.has(`pg-${S.lay}-${p}`));
   const sp = $('#spread');
   if (!sp.children.length) sp.innerHTML = '<div class="loading">جارٍ التحميل…</div>';
+  syncNav();
   let datas;
   try {
     datas = await Promise.all(pages.map(p => getPage(S.lay, p)));
-    if (glyph) await Promise.all(pages.map(p => pageFont(S.lay, p)));
-    else await document.fonts.load(`20px 'rw-${RW[S.rw].font}'`, 'بسم');
+    if (!glyph) await document.fonts.load(`20px 'rw-${RW[S.rw].font}'`, 'بسم');
     await document.fonts.load('20px "quran-common"', 'header');
   } catch (e) {
     if (seq === renderSeq) sp.innerHTML = '<div class="loading">تعذّر تحميل الصفحة. حاول مرة أخرى.</div>';
@@ -202,7 +208,10 @@ async function render() {
   sp.classList.toggle('two', pages.length > 1);
   sp.innerHTML = datas.map(d => pageHTML(d, glyph, S.rw, `pg-${S.lay}-${d.p}`)).join('');
   sp.querySelectorAll('.pg').forEach(fit);
+  S.pd = datas;
   syncControls(datas[0]);
+  sp.classList.toggle('pre', want && !glyph);
+  if (want && !glyph) fontsP.then(() => { if (seq === renderSeq) render(); });
   // تحميل الصفحات المجاورة مسبقًا
   for (const p of [pages[pages.length - 1] + 1, pages[0] - 1]) if (p >= 1 && p <= max) { getPage(S.lay, p); if (glyph) pageFont(S.lay, p); }
 }
@@ -210,6 +219,12 @@ async function render() {
 function syncControls(data) {
   $('#page').value = S.page;
   $('#surah').value = surahOf(data);
+  const has = n => (S.pd || [data]).some(d => d.l.some(L => (L.t === 's' && L.s === n) || (L.k && L.k.some(w => w.s === n))));
+  const bs = S.ns && has(S.ns) ? S.ns : surahOf(data);
+  const ba = S.hl && S.hl[0] === bs ? S.hl[1] : firstAyah((S.pd || [data]).find(d => d.l.some(L => L.k && L.k.some(w => w.s === bs))) || data, bs);
+  if (+$('#bn-surah').value !== bs || !$('#bn-ayah').options.length) fillAyahs(bs);
+  $('#bn-ayah').value = ba;
+  $('#bn-surah').value = bs;
   $('#juz').value = juzOf(data.p);
   $('#hizb').value = hizbOf(data);
   $('#riwaya').value = S.rw;
@@ -224,6 +239,29 @@ function syncControls(data) {
 }
 
 function go(p) { S.page = p; render(); }
+
+/* ---------- شريط التنقل السفلي ---------- */
+async function loadAyat() {
+  if (!AYAT) AYAT = fetch('data/ayat.json').then(r => r.json()).catch(() => null);
+  return AYAT;
+}
+function fillAyahs(s, sel) {
+  const n = META.surahs[s - 1].ayat[6];
+  $('#bn-ayah').innerHTML = Array.from({length: n}, (_, i) => `<option value="${i + 1}">${ar(i + 1)}</option>`).join('');
+  if (sel) $('#bn-ayah').value = sel;
+}
+function syncNav() {
+  const r = $('#bn-range'); r.max = META.layouts[S.lay].pages; r.value = S.page;
+  $('#bn-page').textContent = ar(S.page);
+}
+async function goAyah(s, a) {
+  const A = await loadAyat();
+  const p = A && A[S.lay][s - 1][a - 1];
+  S.hl = [s, a]; S.ns = s;
+  go(p || META.layouts[S.lay].surah_start[s]);
+}
+// تحميل مسبق لصفحة السورة وخطها حين يقترب المؤشر أو الإصبع من صفّها، فيكون الدخول فوريًّا
+function warm(p) { if (!p) return; getPage(S.lay, p); if (S.rw === 1) pageFont(S.lay, p); }
 
 /* ---------- لوحة الكلمة ---------- */
 function showWord(id) {
@@ -336,12 +374,17 @@ function buildIndex() {
 // يطابق norm في scripts/build_search.py
 const norm = t => t.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640\u08f0-\u08f3۞۩0-9٠-٩]/g, '')
   .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
+function loadSearch() {
+  if (!SRCH) SRCH = fetch('data/search.json').then(r => r.json());
+  return SRCH;
+}
 async function search(q) {
   const nq = norm(q), out = $('#search-r'), st = $('#search-s');
   if (nq.length < 2) { out.innerHTML = ''; st.textContent = 'اكتب حرفين على الأقل.'; return; }
   st.textContent = 'جارٍ البحث…';
-  if (!SRCH) SRCH = await fetch('data/search.json').then(r => r.json());
-  const hits = SRCH.filter(r => r[5].includes(nq) || (r[6] && r[6].includes(nq)));
+  const D = await loadSearch();
+  if (nq !== norm($('#search-q').value)) return;   // كتب المستخدم شيئًا أحدث
+  const hits = D.filter(r => r[5].includes(nq) || (r[6] && r[6].includes(nq)));
   st.textContent = hits.length ? `${ar(hits.length)} آية${hits.length > 200 ? '، تظهر أول ٢٠٠ منها' : ''}.` : 'لا نتائج. جرّب كتابة الكلمة بالرسم أو بالإملاء.';
   out.innerHTML = hits.slice(0, 200).map(r => `<li><button type="button" data-s="${r[0]}" data-a="${r[1]}" data-p2="${r[2]}" data-p1="${r[3]}">
     <span class="ref">${esc(META.surahs[r[0] - 1].name)} ${ar(r[1])} · ص ${ar(S.lay === 'v2' ? r[2] : r[3])}</span>
@@ -426,7 +469,7 @@ async function init() {
   $('#prev').onclick = () => go(S.page - step());
   $('#next').onclick = () => go(S.page + step());
   $('#page').onchange = e => go(+e.target.value || 1);
-  $('#surah').onchange = e => go(META.layouts[S.lay].surah_start[e.target.value]);
+  $('#surah').onchange = e => { S.ns = +e.target.value; go(META.layouts[S.lay].surah_start[e.target.value]); };
   $('#juz').onchange = e => go(META.layouts[S.lay].juz_start[e.target.value]);
   $('#hizb').onchange = e => go(META.layouts[S.lay].hizb_start[e.target.value]);
   $('#riwaya').onchange = e => { S.rw = +e.target.value; render().then(() => S.sel && showWord(S.sel)); };
@@ -445,7 +488,8 @@ async function init() {
   };
   $('#btn-index').onclick = () => { $('#index').hidden = false; };
   $('#btn-dabt').onclick = showDabt;
-  $('#btn-search').onclick = () => { $('#search').hidden = false; $('#search-q').focus(); };
+  $('#btn-search').onclick = () => { $('#search').hidden = false; $('#search-q').focus(); loadSearch(); };
+  let sqt; $('#search-q').addEventListener('input', e => { clearTimeout(sqt); sqt = setTimeout(() => search(e.target.value), 180); });
   $('#search-f').onsubmit = e => { e.preventDefault(); search($('#search-q').value); };
   $('#search-r').addEventListener('click', e => {
     const b = e.target.closest('button[data-s]'); if (!b) return;
@@ -456,9 +500,22 @@ async function init() {
   document.querySelectorAll('.drawer').forEach(d => d.addEventListener('click', e => {
     if (e.target === d || e.target.closest('[data-close]')) d.hidden = true;
   }));
+  $('#index-table').addEventListener('pointerover', e => {
+    const tr = e.target.closest('tr[data-s]'); if (tr) warm(META.layouts[S.lay].surah_start[tr.dataset.s]);
+  });
+  $('#index-table').addEventListener('pointerdown', e => {
+    const tr = e.target.closest('tr[data-s]'); if (tr) warm(META.layouts[S.lay].surah_start[tr.dataset.s]);
+  });
+  $('#bn-surah').innerHTML = $('#surah').innerHTML;
+  $('#bn-surah').onchange = e => { fillAyahs(+e.target.value, 1); goAyah(+e.target.value, 1); };
+  $('#bn-ayah').onchange = e => goAyah(+$('#bn-surah').value, +e.target.value);
+  $('#bn-prev').onclick = () => go(S.page - step());
+  $('#bn-next').onclick = () => go(S.page + step());
+  $('#bn-range').oninput = e => { $('#bn-page').textContent = ar(+e.target.value); warm(+e.target.value); };
+  $('#bn-range').onchange = e => go(+e.target.value);
   $('#index-table').addEventListener('click', e => {
     const tr = e.target.closest('tr[data-s]'); if (!tr) return;
-    $('#index').hidden = true; go(META.layouts[S.lay].surah_start[tr.dataset.s]);
+    $('#index').hidden = true; S.ns = +tr.dataset.s; go(META.layouts[S.lay].surah_start[tr.dataset.s]);
   });
   $('#panel-x').onclick = closePanel;
   $('#spread').addEventListener('click', e => { const w = e.target.closest('.w'); if (w) showWord(+w.dataset.i); });
@@ -477,7 +534,9 @@ async function init() {
   window.addEventListener('hashchange', () => { if (readHash()) render(); });
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
   buildIndex();
-  loadDabt();
   render();
+  // ما لا يلزم للصفحة الأولى يُحمَّل بعد ظهورها
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  idle(() => { loadDabt(); loadAyat(); loadSearch(); });
 }
 init();

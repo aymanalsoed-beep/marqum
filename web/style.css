@@ -241,3 +241,13 @@ details.hs p{margin:4px 0}
 .hs-m{border-inline-start-color:var(--dabt)}
 .hs-i{border-inline-start-color:var(--muted)}
 @media (max-width:600px){.hs-g{grid-template-columns:1fr}}
+
+/* شريط التنقل السفلي */
+.bnav{position:fixed;inset-inline:0;bottom:0;z-index:30;display:flex;align-items:center;gap:8px;padding:8px clamp(10px,3vw,24px) calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(20,33,61,.08)}
+.bnav select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:inherit;font:inherit;max-width:38vw}
+.bnav #bn-ayah{width:5.5em}
+.bnav input[type=range]{flex:1;min-width:60px;accent-color:var(--gold)}
+.bn-p{min-width:2.4em;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+body{padding-bottom:64px}
+.spread.pre .frame{opacity:.97}
+@media (max-width:640px){.bnav{gap:6px}.bnav select{max-width:34vw}.bnav input[type=range]{display:none}}

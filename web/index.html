@@ -48,6 +48,15 @@
 
 <main id="spread" class="spread" aria-live="polite"></main>
 
+<nav id="bnav" class="bnav" aria-label="التنقل بين السور والآيات">
+  <button class="nb" id="bn-prev" type="button" aria-label="الصفحة السابقة">→</button>
+  <select id="bn-surah" aria-label="السورة"></select>
+  <select id="bn-ayah" aria-label="الآية (العدّ الكوفي)"></select>
+  <input id="bn-range" type="range" min="1" max="604" value="1" aria-label="الصفحة" dir="rtl">
+  <span id="bn-page" class="bn-p"></span>
+  <button class="nb" id="bn-next" type="button" aria-label="الصفحة التالية">←</button>
+</nav>
+
 <aside id="panel" class="panel" aria-label="تفاصيل الكلمة" hidden>
   <button class="x" id="panel-x" type="button" aria-label="إغلاق">×</button>
   <div id="panel-body"></div>

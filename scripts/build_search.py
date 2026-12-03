@@ -52,6 +52,13 @@ def main():
     rows.sort(key=lambda r: (r[0], r[1]))
     missing = [r[:2] for r in rows if r[2] is None or r[3] is None]
     json.dump(rows, open(os.path.join(WEB, 'search.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    # صفحة كل آية (العدّ الكوفي) في الطبعتين، لشريط التنقل السفلي: ayat[طبعة][سورة-1][آية-1]
+    ayat = {'v2': [], 'v1': []}
+    for r in rows:
+        for tag, i in (('v2', 2), ('v1', 3)):
+            if r[1] == 1: ayat[tag].append([])
+            ayat[tag][-1].append(r[i])
+    json.dump(ayat, open(os.path.join(WEB, 'ayat.json'), 'w', encoding='utf8'), separators=(',', ':'))
     print(len(rows), 'آية', 'بلا صفحة:', missing[:5])
 
 
