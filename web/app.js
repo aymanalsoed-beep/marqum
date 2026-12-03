@@ -8,7 +8,7 @@ const LAY_NAME = {v1: 'طبعة 1405هـ', v2: 'طبعة 1421هـ'};
 const store = {get(k) { try { return localStorage.getItem('marqum-' + k); } catch (e) { return null; } },
                set(k, v) { try { localStorage.setItem('marqum-' + k, v); } catch (e) {} }};
 
-let META, RW = {}, CSI = {}, SCH = {}, KI = 0, DABT = null, SRCH = null, AYAT = null;
+let META, RW = {}, CSI = {}, SCH = {}, KI = 0, DABT = null, SRCH = null, AYAT = null, SHW = null, SHWP = null;
 const READY = new Set();
 const S = {lay: 'v2', page: 1, rw: 1, sel: null, diff: true, count: true, div: true, hl: null};
 const cache = {}, fonts = {}, toks = new Map();
@@ -263,9 +263,31 @@ async function goAyah(s, a) {
 // تحميل مسبق لصفحة السورة وخطها حين يقترب المؤشر أو الإصبع من صفّها، فيكون الدخول فوريًّا
 function warm(p) { if (!p) return; getPage(S.lay, p); if (S.rw === 1) pageFont(S.lay, p); }
 
+/* ---------- شواهد الخلاف من المتون ---------- */
+const MATN_ID = {nz: 'nazima', fr: 'faraid', aq: 'aqila', dh: 'dhayl'};
+function loadShw() {
+  if (!SHWP) SHWP = fetch('data/shawahid.json').then(r => r.json()).then(d => (SHW = d)).catch(() => null);
+  return SHWP;
+}
+function shwVerses(k, ns) {
+  return ns.map(n => { const v = SHW.v[k][n]; return v ? `<a class="bt" href="mutun.html#${MATN_ID[k]}/v${n}" target="_blank" rel="noopener"><span class="n">${ar(n)}</span><span class="h1">${esc(v[0])}</span><span class="h2">${esc(v[1])}</span></a>` : ''; }).join('');
+}
+function shwSrc(k, ns) {
+  const m = SHW.src[k], sec = SHW.v[k][ns[0]] && SHW.v[k][ns[0]][2];
+  return `<cite>${esc(m.t)}، ${esc(m.by)}${sec ? ` · ${esc(sec)}` : ''}</cite>`;
+}
+function shwHtml(list) {   // list: [[key, verseNumbers, whole-section?]]
+  const parts = list.filter(x => x[1] && x[1].length).map(([k, ns, all]) => all
+    ? `<details class="shw-all"><summary>لم يُذكر لفظها صريحًا في ${esc(SHW.src[k].t)}؛ أبيات الباب (${ar(ns.length)})</summary>${shwVerses(k, ns)}${shwSrc(k, ns)}</details>`
+    : `<div class="shw-m">${shwVerses(k, ns)}${shwSrc(k, ns)}</div>`);
+  return parts.length ? `<div class="shw"><div class="shw-h">شواهد الخلاف من المتون</div>${parts.join('')}</div>` : '';
+}
+const rng = r => r ? Array.from({length: r[1] - r[0] + 1}, (_, i) => r[0] + i) : null;
+
 /* ---------- لوحة الكلمة ---------- */
 function showWord(id) {
   const w = toks.get(id); if (!w) return;
+  if (!SHW && (w.d || w.r)) loadShw().then(d => { if (d && S.sel === id) showWord(id); });
   S.sel = id;
   document.querySelectorAll('.w.on').forEach(e => e.classList.remove('on'));
   document.querySelectorAll(`.w[data-i="${id}"]`).forEach(e => e.classList.add('on'));
@@ -296,6 +318,7 @@ function showWord(id) {
     const groups = {};
     for (const r of META.riwayat) if (w.r[r.id] !== undefined) (groups[w.r[r.id]] ||= []).push(r.name);
     h += `<div class="callout" style="border-color:var(--dabt)"><b>اختلاف في هيكل الرسم بين المصاحف:</b> ${Object.entries(groups).map(([k, v]) => `«${esc(k)}» عند ${v.join('، ')}`).join('؛ و')}.</div>`;
+    if (SHW && SHW.rasm[w.i]) h += shwHtml([['aq', SHW.rasm[w.i]]]);
   } else if (w.n) {
     const groups = {};
     for (const r of META.riwayat) if (w.n[r.id] !== undefined) (groups[nq(w.n[r.id])] ||= []).push(r.name);
@@ -313,6 +336,8 @@ function showWord(id) {
     const yes = [], no = [];
     for (const c of META.count_systems) if (c.id in w.d) (w.d[c.id] ? yes : no).push(c.name);
     h += `<div class="callout"><b>موضع خلاف في العدّ:</b> رأس آية في ${yes.join('، ') || '—'}، وليست رأس آية في ${no.join('، ') || '—'}.</div>`;
+    const e = SHW && SHW.count[w.i];
+    if (e) h += shwHtml([['nz', e.nz || rng(e.nza), !e.nz], ['fr', e.fr || rng(e.fra), !e.fr]]);
   }
 
   // التحزيب
@@ -409,7 +434,7 @@ function hsnCard(m) {
     ${q('محل الاتفاق', m.ittifaq, 'hs-i')}${q('النص', m.nass, 'hs-i')}
     ${m.sharq || m.gharb ? `<div class="hs-g">${q('المشارقة', m.sharq, 'hs-s')}${q('المغاربة', m.gharb, 'hs-m')}</div>` : ''}
     ${m.wajh_sharq || m.wajh_gharb ? `<div class="hs-g">${q('توجيه المشارقة', m.wajh_sharq, 'hs-s')}${q('توجيه المغاربة', m.wajh_gharb, 'hs-m')}</div>` : ''}
-    ${q('التوجيه', m.wajh, 'hs-i')}<p class="muted">${esc(m.loc)}</p></details>`;
+    ${q('التوجيه', m.wajh, 'hs-i')}<p class="muted">${esc(m.loc)}</p>${SHW && SHW.dabt[m.name] ? shwHtml([['dh', SHW.dabt[m.name]]]) : ''}</details>`;
 }
 function hsnHtml(H) {
   let html = `<p>${esc(H.intro)}</p><p class="muted">المصدر: ${esc(H.book)}، ${esc(H.author)}، ${esc(H.parts)}.</p>`;
@@ -429,6 +454,7 @@ async function showDabt(tab) {
   let body;
   if (tab === 'hsn') {
     if (!HSN) HSN = await fetch('data/dabt_hasanin.json').then(r => r.json()).catch(() => null);
+    await loadShw();
     body = HSN ? hsnHtml(HSN) : '<p class="muted">تعذّر التحميل.</p>';
   } else {
     const D = await loadDabt();
@@ -537,6 +563,6 @@ async function init() {
   render();
   // ما لا يلزم للصفحة الأولى يُحمَّل بعد ظهورها
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
-  idle(() => { loadDabt(); loadAyat(); loadSearch(); });
+  idle(() => { loadDabt(); loadAyat(); loadSearch(); loadShw(); });
 }
 init();
