@@ -28,6 +28,9 @@
 <h1>الأبحاث</h1>
 <p class="lead">هنا تُنشر أبحاث مرقوم في رسم المصحف وضبطه وعدّه وتحزيبه: دراسات مقارنة بين المصاحف والروايات، مبنية على بيانات مرقوم ومعزوّة إلى مصادرها.</p>
 <div id="list" class="cards"></div>
+<h2 class="sec-h">دراسات في أثر القراءات في الرسم وأثر الرسم في القراءات</h2>
+<p class="lead">دراسات منشورة لغير مرقوم، من قائمة مصادر المشروع، تُعين على فهم ما يظهر في المصحف من اختلاف الرسم بين المصاحف ووجهه في القراءة.</p>
+<div id="dirasat" class="cards"></div>
 </main>
 <script src="common.js"></script>
 <script>
@@ -36,6 +39,9 @@ drawLogo(); initTheme();
 fetch('data/abhath.json').then(r => r.json()).then(d => {
   document.getElementById('list').innerHTML = d.length ? d.map(b => `<a class="card" href="${esc(b.url)}"><span class="tag">${esc(b.fann)}</span><h2>${esc(b.title)}</h2><p class="by">${esc(b.author)}</p><p class="meta">${esc(b.summary)}</p></a>`).join('')
     : '<div class="empty">لم يُنشر بحث بعد. أول الأبحاث المقترحة: «اختلاف مواضع الأرباع والأثمان بين مصاحف المشارقة والمغاربة»، مبنيًّا على علامات التحزيب التي أُدخلت في المصحف.</div>';
+});
+fetch('data/dirasat.json').then(r => r.json()).then(d => {
+  document.getElementById('dirasat').innerHTML = d.map(b => `<${b.url ? `a href="${esc(b.url)}" target="_blank" rel="noopener"` : 'div'} class="card"><span class="tag">${esc(b.fann)}</span><h2>${esc(b.title)}</h2><p class="by">${esc(b.author)}</p><p class="meta">${esc(b.where)}</p></${b.url ? 'a' : 'div'}>`).join('');
 });
 </script>
 </body>

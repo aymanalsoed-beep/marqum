@@ -9,7 +9,7 @@
 import json, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, 'data', 'mutun'), os.path.join(ROOT, 'web', 'data', 'mutun')
-ORDER = [('aqila', 'رسم'), ('dhayl', 'ضبط'), ('nazima', 'عدّ')]
+ORDER = [('aqila', 'رسم'), ('dhayl', 'ضبط'), ('nazima', 'عدّ'), ('faraid', 'عدّ')]
 
 
 def parse(path):
