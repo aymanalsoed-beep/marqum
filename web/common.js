@@ -12,17 +12,9 @@ function drawLogo() {
     const a = i * 6 * P / 180 - P / 2, c = Math.cos(a), sn = Math.sin(a), first = i === 0, long = i % 4 === 0, r1 = long ? r + .6 : r + 2, r2 = R - 1.6;
     s += `<line x1="${f(60 + r1 * c)}" y1="${f(60 + r1 * sn)}" x2="${f(60 + r2 * c)}" y2="${f(60 + r2 * sn)}" class="${first ? 'sa' : 'si'}" stroke-width="${first ? 2 : long ? 1.2 : .7}" stroke-linecap="round"/>`;
   }
-  s += `<text class="waqf m" x="0" y="0" direction="ltr" font-family="'Amiri Quran','Amiri',serif" font-size="100">&#xA0;&#x06D8;</text>`;
+  // ميم الوقف اللازم (U+06D8) مرسومة مسارًا من خط Amiri Quran، فلا يتغير حجمها بتأخر تحميل الخط أو غيابه
+  s += `<path class="m" transform="translate(60 60) scale(0.1379 -0.1379) translate(-164.83 -1433.47)" d="M201 1426Q145 1327 46 1304Q24 1299 21 1306Q15 1320 36 1330Q131 1377 177 1445Q198 1567 251 1565Q310 1563 310 1456L292 1418Q290 1413 282 1413Q231 1415 201 1426Z"/>`;
   document.querySelectorAll('svg.logo').forEach(el => el.innerHTML = around(4, bud(26)) + around(4, curls(27), 45) + s);
-  const centre = () => {
-    const cv = document.createElement('canvas').getContext('2d'); cv.font = "100px 'Amiri Quran', 'Amiri', serif";
-    const m = cv.measureText(' ۘ'), L = -m.actualBoundingBoxLeft, Rr = m.actualBoundingBoxRight, T = -m.actualBoundingBoxAscent, B = m.actualBoundingBoxDescent, w = Rr - L, h = B - T;
-    if (!(w > 0 && h > 0)) return;
-    const k = 40 / Math.max(w, h);
-    document.querySelectorAll('text.waqf').forEach(t => t.setAttribute('transform', `translate(${f(60 - (L + w / 2) * k)} ${f(60 - (T + h / 2) * k)}) scale(${f(k)})`));
-  };
-  centre();
-  if (document.fonts) document.fonts.load("100px 'Amiri Quran'", 'ۘ').then(centre).catch(() => {});
 }
 
 /* ---------- الوضع الليلي ---------- */
