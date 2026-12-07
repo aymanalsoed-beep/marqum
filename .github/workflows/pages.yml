@@ -3,12 +3,15 @@ name: نشر الموقع
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'scripts/assemble_site.sh', '.github/workflows/pages.yml']
+    paths: ['web/**', 'web-closed/**', 'scripts/assemble_site.sh', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
+# الموقع مغلق مؤقتًا: تُنشر صفحة «قريبًا» وحدها. لإعادة فتحه اجعل القيمة false.
+env:
+  SITE_CLOSED: 'true'
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -17,7 +20,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: scripts/assemble_site.sh _site
+      - name: تجميع الموقع
+        run: |
+          if [ "$SITE_CLOSED" = "true" ]; then
+            mkdir -p _site
+            cp web-closed/index.html web-closed/404.html _site/
+            cp web/icon.svg web/favicon.svg _site/
+            printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
+          else
+            scripts/assemble_site.sh _site
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
