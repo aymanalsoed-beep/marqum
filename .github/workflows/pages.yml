@@ -11,7 +11,7 @@ permissions:
   id-token: write
 # الموقع مغلق مؤقتًا: تُنشر صفحة «قريبًا» وحدها. لإعادة فتحه اجعل القيمة false.
 env:
-  SITE_CLOSED: 'true'
+  SITE_CLOSED: 'false'
 concurrency:
   group: pages
   cancel-in-progress: true
