@@ -55,43 +55,63 @@ function lineHTML(L, glyph, rw) {
     return `<div class="ln hdr"><span class="fr">header</span><span class="nm">surah${n}</span></div>`;
   }
   if (L.t === 'b') return `<div class="ln bsm">﷽</div>`;
-  const cs = RW[rw].count, sc = RW[rw].scheme;
-  let h = '', main = '', dots = '', cx = false, dx = false;
+  const cs = RW[rw].count, sc = RW[rw].scheme, ccs = glyph ? 6 : cs;   // خط الصفحة رؤوسه على العدّ الكوفي
+  let h = '', main = '', dots = '', cx = false, dx = false, kpend = '';
   for (const w of L.k) {
     if (w.m !== undefined) {           // رأس آية من خط الصفحة (حفص)
-      if (glyph) h += `<span class="mk">${w.g}</span>`;
+      if (glyph) h += `<span class="mk${kpend ? ' kh' : ''}">${w.g}${kpend}</span>`;
+      kpend = '';
       continue;
     }
     toks.set(w.i, w);
     if (w.v) {
       if (sc && w.v[sc] && !main) main = divMarker(sc, w.v[sc]);
-      if (S.div) for (const sid in w.v) if (+sid !== sc) dots += `<i style="background:var(--s${sid})" title="${esc(divLabel(+sid, w.v[sid], true))}"></i>`;
+      if (S.div) for (const sid in w.v) if (+sid !== sc) dots += `<i style="--sc:var(--s${sid})" title="${esc(divLabel(+sid, w.v[sid], true))}">۞</i>`;
       if (S.div && divDiff(w)) dx = true;
     }
     if (S.count && w.d) cx = true;
     const cls = ['w'];
-    if (S.count && w.d) cls.push('cd');
     if (S.sel === w.i) cls.push('on');
     if (S.hl && w.s === S.hl[0] && w.a[KI] === S.hl[1] && !w.bas) cls.push('hl');
+    // موضع خلاف في العدّ: علامة بين الكلمتين، وفوقها رموز الأعداد التي تعدّه رأس آية
+    let kd = '';
+    if (S.count && w.d) {
+      const on = !!w.d[ccs];
+      kd = kdMark(w, on);
+      if (!on) cls.push('cd');
+    }
+    const inner = kd && !w.d[ccs] ? kd : '';
+    kpend = kd && w.d[ccs] ? kd : '';
     if (glyph) {
       if (!w.g) continue;               // كلمة ليست في مصحف حفص، أو موصولة بما قبلها في خط الصفحة
       if (S.diff) cls.push(diffClass(w, 1));
-      h += `<span class="${cls.join(' ')}" data-i="${w.i}">${w.g}</span>`;
+      h += `<span class="${cls.join(' ')}" data-i="${w.i}">${w.g}${inner}</span>`;
     } else {
       let t = textOf(w, rw);
       if (t == null) {
         if (!S.diff || !w.h) continue;
         cls.push('ab'); t = w.h;
       } else if (S.diff) cls.push(diffClass(w, rw));
-      if (w.v && sc && w.v[sc]) h += `<span class="mk hz">۞</span>`;
-      h += `<span class="${cls.join(' ')}" data-i="${w.i}">${esc(t)}</span>`;
-      if (w.e && w.e[cs] && !(w.bas && !w.e[cs])) h += `<span class="mk">۝${ar(w.e[cs])}</span>`;
+      if (w.v && sc && w.v[sc]) h += `<span class="mk hz" title="${esc(divLabel(sc, w.v[sc], true))}">۞</span>`;
+      h += `<span class="${cls.join(' ')}" data-i="${w.i}">${esc(t)}${inner}</span>`;
+      if (w.e && w.e[cs] && !(w.bas && !w.e[cs])) { h += `<span class="mk${kpend ? ' kh' : ''}">۝${ar(w.e[cs])}${kpend}</span>`; }
+      kpend = '';
     }
   }
   const fl = (cx ? '<i class="lg cx" title="في هذا السطر موضع اختلفت فيه المصاحف في العدّ"></i>' : '') +
              (dx ? '<i class="lg dx" title="في هذا السطر قسم يبدأ في بعض المصاحف دون بعض"></i>' : '');
   const mg = main || dots || fl ? `<span class="mg">${main}${dots ? `<span class="dots">${dots}</span>` : ''}${fl ? `<span class="fl">${fl}</span>` : ''}</span>` : '';
   return `<div class="ln${L.c ? ' c' : ''}">${h}${mg}</div>`;
+}
+
+// رموز الأعداد في علامة الخلاف
+const CS_AB = {1: 'مد١', 2: 'مد٢', 3: 'مك', 4: 'دم', 5: 'بص', 6: 'كو'};
+function kdMark(w, on) {
+  const yes = [], no = [];
+  for (const c of META.count_systems) if (c.id in w.d) (w.d[c.id] ? yes : no).push(c);
+  const tip = `خلاف في العدّ: رأس آية عند ${yes.map(c => c.name).join('، ') || '—'}، وليست رأس آية عند ${no.map(c => c.name).join('، ') || '—'}`;
+  const ab = yes.map(c => `<em style="color:var(${CS_COLOR[c.id]})">${CS_AB[c.id]}</em>`).join('');
+  return `<i class="kd${on ? ' on' : ''}" data-i="${w.i}" title="${esc(tip)}"><b>${ab || '—'}</b></i>`;
 }
 
 /* ---------- التحزيب ---------- */
@@ -111,8 +131,8 @@ function divMarker(sid, k) {
   let sub = '';
   if (sch.mash) {
     const q = (k - 1) % 4, hz = Math.floor((k - 1) / 4) + 1;
-    sub = q === 0 ? `حزب ${ar(hz)}` : ['', '¼', '½', '¾'][q];
-  }
+    sub = q === 0 ? `الحزب ${ar(hz)}` : `${['', '¼', '½', '¾'][q]} الحزب ${ar(hz)}`;
+  } else sub = 'ثُمن';
   return `<span class="dm" title="${esc(divLabel(sid, k, true))}"><b>۞</b>${sub ? `<small>${sub}</small>` : ''}</span>`;
 }
 // موضع خلاف في التحزيب: ثُمن في بعض مصاحف المغاربة دون بعض، أو ربع للمشارقة لا يقابله ثُمن عند أحد منهم.
@@ -544,7 +564,7 @@ async function init() {
     $('#index').hidden = true; S.ns = +tr.dataset.s; go(META.layouts[S.lay].surah_start[tr.dataset.s]);
   });
   $('#panel-x').onclick = closePanel;
-  $('#spread').addEventListener('click', e => { const w = e.target.closest('.w'); if (w) showWord(+w.dataset.i); });
+  $('#spread').addEventListener('click', e => { const w = e.target.closest('.w,.kd'); if (w) showWord(+w.dataset.i); });
   document.addEventListener('keydown', e => {
     if (e.target.matches('input,select')) return;
     if (e.key === 'ArrowLeft') go(S.page + step());
