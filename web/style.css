@@ -66,7 +66,7 @@ button,select,input{font:inherit;color:inherit}
 
 /* الصفحات */
 .spread{display:flex;flex-direction:row;justify-content:center;gap:0;padding:8px 16px 40px;direction:rtl}
-.pg{background:var(--page);border:1px solid var(--line);box-shadow:0 1px 2px rgba(20,33,61,.06),0 8px 24px rgba(20,33,61,.06);width:min(100%,600px);padding:14px 18px 10px;padding-inline-start:56px;position:relative;display:flex;flex-direction:column}
+.pg{background:var(--page);border:1px solid var(--line);box-shadow:0 1px 2px rgba(20,33,61,.06),0 8px 24px rgba(20,33,61,.06);width:min(100%,600px);padding:14px 18px 10px;padding-inline-start:74px;position:relative;display:flex;flex-direction:column}
 .spread.two .pg:first-child{border-left:none;box-shadow:inset -10px 0 18px -14px rgba(20,33,61,.25)}
 .spread.two .pg:last-child{box-shadow:inset 10px 0 18px -14px rgba(20,33,61,.25)}
 .pg-h{display:flex;justify-content:space-between;font-family:var(--serif);font-size:14px;color:var(--muted);border-bottom:1px solid var(--goldb);padding-bottom:2px;margin-bottom:6px}
@@ -81,21 +81,30 @@ button,select,input{font:inherit;color:inherit}
 .w{cursor:pointer;border-radius:4px;position:relative;padding:0 .02em}
 .w:hover{background:var(--hl)}
 .w.on{background:var(--sel)}
-.mk{color:var(--ink)}
+.mk{color:var(--gold);position:relative}
 .gl .mk{cursor:default}
-.tx .w,.tx .mk{font-size:.86em}
+.tx .w{font-size:.86em}
+.tx .mk{font-size:.98em}
 .tx .mk{color:var(--gold)}
 .w.dn{color:var(--gold)}
 .w.dr{color:var(--dabt)}
 .w.ab{opacity:.35;text-decoration:line-through}
-.w.cd::after{content:"";position:absolute;left:50%;bottom:-.05em;width:.22em;height:.22em;margin-left:-.11em;border-radius:50%;background:var(--c-ku)}
-.mg{position:absolute;inset-inline-end:calc(100% + 16px);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:3px;font-family:var(--ui);line-height:1;pointer-events:auto}
-.dm{display:flex;flex-direction:column;align-items:center;color:var(--gold);cursor:help}
-.dm b{font-family:"Amiri Quran","Amiri",serif;font-weight:400;font-size:20px;line-height:1}
-.dm small{font-size:9.5px;white-space:nowrap;margin-top:1px}
-.dots{display:flex;flex-direction:column;gap:2px}
-.dots i{width:7px;height:7px;border-radius:50%;display:block;cursor:help}
-.tx .mk.hz{color:var(--gold)}
+.mk.kh{color:var(--c-ku)}
+/* علامة خلاف العدّ بين الكلمتين، وفوقها رموز الأعداد التي تعدّ الموضع رأس آية */
+.kd{position:absolute;top:0;bottom:0;left:-.17em;width:0;font-style:normal;cursor:pointer;z-index:1;font-family:var(--ui)}
+.kd::before{content:"";position:absolute;top:.3em;bottom:.35em;left:0;transform:translateX(-50%);border-left:max(2px,.06em) dashed var(--c-ku)}
+.kd.on{left:50%}
+.kd.on::before{display:none}
+.kd b{position:absolute;bottom:calc(100% - .42em);left:0;transform:translateX(-50%);display:flex;gap:.3em;font-weight:700;font-size:max(10px,.29em);line-height:1.15;white-space:nowrap;background:var(--page);padding:1px 4px;border-radius:4px;border:1px solid var(--c-ku);direction:rtl}
+.kd em{font-style:normal}
+.kd:hover b{background:var(--hl)}
+.mg{position:absolute;inset-inline-end:calc(100% + 14px);top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:3px;font-family:var(--ui);line-height:1;pointer-events:auto}
+.dm{display:flex;flex-direction:column;align-items:center;color:var(--gold);cursor:help;min-width:34px}
+.dm b{font-family:"rw-hafs","Amiri Quran",serif;font-weight:400;font-size:30px;line-height:1}
+.dm small{font-size:11px;font-weight:700;white-space:nowrap;margin-top:2px;color:var(--ink);background:var(--paper);border:1px solid var(--goldb);border-radius:6px;padding:1px 4px}
+.dots{display:flex;flex-direction:column;gap:1px}
+.dots i{display:block;cursor:help;font-style:normal;font-family:"rw-hafs",serif;font-size:18px;line-height:1;color:var(--sc)}
+.tx .mk.hz{color:var(--gold);font-size:1.15em;margin-inline-end:.1em}
 .loading{padding:60px;color:var(--muted);text-align:center}
 
 /* لوحة الكلمة */
@@ -146,9 +155,9 @@ table.rw tr.cur td{background:var(--hl)}
   .ctrls .ib.sq{flex:0 0 42px}
   .bar{padding:8px 16px}
   .spread{padding:6px 8px 30px}
-  .pg{padding:8px 8px 6px;padding-inline-start:36px}
-  .mg{inset-inline-end:calc(100% + 8px)}
-  .dm b{font-size:15px} .dm small{font-size:8px} .dots i{width:5px;height:5px}
+  .pg{padding:8px 8px 6px;padding-inline-start:42px}
+  .mg{inset-inline-end:calc(100% + 6px);gap:2px}
+  .dm{min-width:0} .dm b{font-size:20px} .dm small{font-size:8px;padding:0 2px;white-space:normal;text-align:center;max-width:30px;line-height:1.15} .dots i{font-size:11px}
   .frame{padding:4px 4px}
   .panel{inset-block:auto 0;inset-inline:0;width:100%;max-height:72vh;border-radius:14px 14px 0 0;border:none;border-top:1px solid var(--line)}
 }
@@ -203,8 +212,8 @@ table.rw tr.cur td{background:var(--hl)}
 [hidden]{display:none!important}
 
 /* علامات الخلاف في الهامش */
-.lg{display:inline-block;width:9px;height:9px;flex:none;vertical-align:middle}
-.lg.cx{border:2px solid var(--c-ku);border-radius:50%}
+.lg{display:inline-block;width:13px;height:13px;flex:none;vertical-align:middle}
+.lg.cx{border:2px dashed var(--c-ku);border-radius:50%}
 .lg.dx{background:var(--dabt);transform:rotate(45deg) scale(.8)}
 .fl{display:flex;flex-direction:column;gap:3px;align-items:center}
 .fl .lg{cursor:help}
