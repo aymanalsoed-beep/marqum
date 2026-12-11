@@ -8,9 +8,9 @@ const LAY_NAME = {v1: 'طبعة 1405هـ', v2: 'طبعة 1421هـ'};
 const store = {get(k) { try { return localStorage.getItem('marqum-' + k); } catch (e) { return null; } },
                set(k, v) { try { localStorage.setItem('marqum-' + k, v); } catch (e) {} }};
 
-let META, RW = {}, CSI = {}, SCH = {}, KI = 0, DABT = null, SRCH = null, AYAT = null, SHW = null, SHWP = null;
+let META, RW = {}, CSI = {}, SCH = {}, KI = 0, DABT = null, SRCH = null, AYAT = null, SHW = null, SHWP = null, WQ = null, WQP = null;
 const READY = new Set();
-const S = {lay: 'v2', page: 1, rw: 1, sel: null, diff: true, count: true, div: true, hl: null};
+const S = {lay: 'v2', page: 1, rw: 1, sel: null, diff: true, count: true, div: true, wq: true, hl: null};
 const cache = {}, fonts = {}, toks = new Map();
 
 /* ---------- البيانات والخطوط ---------- */
@@ -72,6 +72,7 @@ function lineHTML(L, glyph, rw) {
     if (S.count && w.d) cx = true;
     const cls = ['w'];
     if (S.sel === w.i) cls.push('on');
+    if (S.wq && wqDiff(w)) cls.push('wq');
     if (S.hl && w.s === S.hl[0] && w.a[KI] === S.hl[1] && !w.bas) cls.push('hl');
     // موضع خلاف في العدّ: علامة بين الكلمتين، وفوقها رموز الأعداد التي تعدّه رأس آية
     let kd = '';
@@ -230,6 +231,7 @@ async function render() {
   sp.querySelectorAll('.pg').forEach(fit);
   S.pd = datas;
   syncControls(datas[0]);
+  if (S.pend && toks.has(S.pend)) { const id = S.pend; S.pend = null; showWord(id); document.querySelector(`.w[data-i="${id}"]`)?.scrollIntoView({block: 'center'}); }
   sp.classList.toggle('pre', want && !glyph);
   if (want && !glyph) fontsP.then(() => { if (seq === renderSeq) render(); });
   // تحميل الصفحات المجاورة مسبقًا
@@ -283,6 +285,64 @@ async function goAyah(s, a) {
 // تحميل مسبق لصفحة السورة وخطها حين يقترب المؤشر أو الإصبع من صفّها، فيكون الدخول فوريًّا
 function warm(p) { if (!p) return; getPage(S.lay, p); if (S.rw === 1) pageFont(S.lay, p); }
 
+/* ---------- الوقف والابتداء ---------- */
+// علامات الوقف كما ترمّزها خطوط المجمع (تطابق MADINA وHABTI في scripts/build_waqf.py)
+const WQ_MAD = [['ۘ', 'م'], ['ۙ', 'لا'], ['ۚ', 'ج'], ['ۖ', 'صلى'], ['ۗ', 'قلى'], ['ۛ', '∴']];
+const WQ_HAB = {2: 'ۖ', 5: '࣌'};
+const WQ_NAME = {'م': 'وقف لازم', 'لا': 'وقف ممنوع', 'ج': 'وقف جائز مستوي الطرفين', 'صلى': 'جائز والوصل أولى', 'قلى': 'جائز والوقف أولى',
+  '∴': 'تعانق الوقف', 'صه': 'وقف الهبطي', '۝': 'رأس آية'};
+const WQ_STOP = new Set(['م', 'ج', 'صلى', 'قلى', '∴', 'صه', '۝']);
+function loadWq() {
+  if (!WQP) WQP = fetch('data/waqf.json').then(r => r.json()).then(d => { WQ = d; WQ.bk = {}; d.books.forEach(b => WQ.bk[b.key] = b); return d; }).catch(() => null);
+  return WQP;
+}
+// علامات الوقف في الكلمة في مصحف رواية ما، ومعها رأس الآية على عدّ ذلك المصحف
+function wqMarks(w, rw) {
+  const t = textOf(w, rw);
+  if (t == null) return null;
+  const m = rw in WQ_HAB ? (t.includes(WQ_HAB[rw]) ? ['صه'] : []) : WQ_MAD.filter(([c]) => t.includes(c)).map(x => x[1]);
+  if (w.e && w.e[RW[rw].count]) m.push('۝');
+  return m;
+}
+// موضع خلاف في الوقف: مصاحف تقف وأخرى لا تقف، أو اختلفت علامة الوقف بين مصاحف نظام المدينة، أو للكتب فيه نقل
+function wqDiff(w) {
+  if (WQ && WQ.w[w.i]) return true;
+  const cat = new Set(), mad = new Set();
+  for (const r of META.riwayat) {
+    const m = wqMarks(w, r.id); if (m == null) continue;
+    cat.add(m.some(x => WQ_STOP.has(x)));
+    if (!(r.id in WQ_HAB)) mad.add(m.filter(x => x !== '۝').join(' '));
+  }
+  return cat.size > 1 || mad.size > 1;
+}
+const wqLabel = m => m == null ? '—' : m.length ? m.map(x => `<b class="wqm">${esc(x)}</b> <span class="muted">${esc(WQ_NAME[x] || '')}</span>`).join('، ') : '<span class="muted">لا علامة</span>';
+function wqHtml(w) {
+  let h = `<h3>الوقف والابتداء</h3><table class="rw wq">`;
+  const cats = {};
+  for (const r of META.riwayat) {
+    const m = wqMarks(w, r.id);
+    if (m != null) (cats[m.some(x => WQ_STOP.has(x)) ? 's' : 'n'] ||= []).push(r.name);
+    h += `<tr class="${r.id === S.rw ? 'cur' : ''}"><td>${esc(r.name)}</td><td>${wqLabel(m)}</td></tr>`;
+  }
+  h += `</table>`;
+  if (cats.s && cats.n) h += `<div class="callout" style="border-color:var(--wq)"><b>خلاف بين المصاحف:</b> يُوقف هنا في مصاحف ${cats.s.join('، ')}، ولا علامة وقف في مصاحف ${cats.n.join('، ')}.</div>`;
+  const E = WQ && WQ.w[w.i];
+  if (E) {
+    const g = {};
+    for (const e of E) (g[e.g] ||= []).push(WQ.bk[e.b].short);
+    h += `<div class="wqb">`;
+    for (const e of E) {
+      const b = WQ.bk[e.b];
+      h += `<div class="wqe"><div class="wqe-h"><span class="tag ${/قبيح|لا يوقف|غير جائز|^لا$/.test(e.g) ? 'r' : 'g'}">${esc(e.g)}</span> <b>${esc(b.author)}</b>${b.death ? ` <span class="muted">(ت ${ar(b.death)}هـ)</span>` : ''}</div>
+        <p>«${esc(e.q)}»</p>${e.n ? `<p class="muted">${esc(e.n)}</p>` : ''}<cite>${esc(b.title)}، ${esc(e.l)}</cite></div>`;
+    }
+    h += `</div>`;
+    if (Object.keys(g).length > 1) h += `<div class="callout" style="border-color:var(--wq)"><b>خلاف بين الكتب:</b> ${Object.entries(g).map(([k, v]) => `«${esc(k)}» عند ${v.join('، ')}`).join('؛ و')}.</div>`;
+  }
+  h += `<p class="muted"><a href="waqf.html">قسم الوقف والابتداء</a>: مصادره ومواضع الخلاف كلها.</p>`;
+  return h;
+}
+
 /* ---------- شواهد الخلاف من المتون ---------- */
 const MATN_ID = {nz: 'nazima', fr: 'faraid', aq: 'aqila', dh: 'dhayl'};
 function loadShw() {
@@ -308,6 +368,7 @@ const rng = r => r ? Array.from({length: r[1] - r[0] + 1}, (_, i) => r[0] + i) :
 function showWord(id) {
   const w = toks.get(id); if (!w) return;
   if (!SHW && (w.d || w.r)) loadShw().then(d => { if (d && S.sel === id) showWord(id); });
+  if (!WQ) loadWq().then(d => { if (d && S.sel === id) showWord(id); });
   S.sel = id;
   document.querySelectorAll('.w.on').forEach(e => e.classList.remove('on'));
   document.querySelectorAll(`.w[data-i="${id}"]`).forEach(e => e.classList.add('on'));
@@ -378,6 +439,9 @@ function showWord(id) {
     for (const [rd, who] of w.q) h += `<tr><td class="qt" style="font-family:'rw-hafs'">${esc(rd)}</td><td>${esc(who || '')}</td></tr>`;
     h += `</table>`;
   }
+
+  // الوقف والابتداء
+  h += wqHtml(w);
 
   // الطبعات
   const other = S.lay === 'v2' ? 'v1' : 'v2';
@@ -490,8 +554,8 @@ async function showDabt(tab) {
 
 /* ---------- البدء ---------- */
 function readHash() {
-  const m = location.hash.match(/^#(v[12])\/(\d+)(?:\/(\d+))?/);
-  if (m) { S.lay = m[1]; S.page = +m[2]; if (m[3] && RW[+m[3]]) S.rw = +m[3]; return true; }
+  const m = location.hash.match(/^#(v[12])\/(\d+)(?:\/(\d+))?(?:\/w(\d+))?/);
+  if (m) { S.lay = m[1]; S.page = +m[2]; if (m[3] && RW[+m[3]]) S.rw = +m[3]; if (m[4]) S.pend = +m[4]; return true; }
   return false;
 }
 async function init() {
@@ -528,6 +592,7 @@ async function init() {
   $('#ly-diff').onchange = e => { S.diff = e.target.checked; render(); };
   $('#ly-count').onchange = e => { S.count = e.target.checked; render(); };
   $('#ly-div').onchange = e => { S.div = e.target.checked; render(); };
+  $('#ly-wq').onchange = e => { S.wq = e.target.checked; render(); };
   $('#btn-theme').onclick = () => {
     const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', dark ? 'light' : 'dark');
@@ -580,6 +645,7 @@ async function init() {
   window.addEventListener('hashchange', () => { if (readHash()) render(); });
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
   buildIndex();
+  loadWq().then(() => render());
   render();
   // ما لا يلزم للصفحة الأولى يُحمَّل بعد ظهورها
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
