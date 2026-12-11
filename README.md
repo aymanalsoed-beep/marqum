@@ -73,7 +73,7 @@ scripts/build_all.sh data/mushaf-data marqum
 
 - `scripts/build_site_data.py marqum data/mushaf-data web/data`: يستخرج من القاعدة ملفًا لكل صفحة من صفحات مصحف المدينة (طبعتي 1405 و1421)، فيه أسطرها وكلماتها برموز خط الصفحة، ونص كل كلمة في الروايات السبع، وفروق الرسم والنقط بينها، ورقم آيتها في كل عدّ، ومواضع الخلاف في العدّ، وموضعها في الطبعة الأخرى. يُعاد تشغيله بعد كل تحديث للقاعدة.
 - `scripts/build_mutun.py`: يبني `web/data/mutun/` من `data/mutun/`. الصفحات: `index.html` (المصحف) و`mutun.html` (المتون) و`abhath.html` (الأبحاث، وقائمتها في `web/data/abhath.json`).
-- `scripts/build_waqf.py`: يبني `web/data/waqf.json` لقسم الوقف والابتداء (`waqf.html`، ولوحة الكلمة، والخط الأخضر فوق مواضع الخلاف). علامات وقف المصاحف تُقرأ من نصوص الروايات في `web/data/v2/`، فيُشغَّل بعد `build_site_data.py`. ولإضافة أحكام كتاب: أضف أسطره إلى `data/waqf/entries.tsv` (السورة والآية بالعدّ الكوفي ورقم الكلمة في الآية، والنقل بلفظه بعد مطابقته في خزانة المعارف)، وغيّر `status` و`scope` للكتاب في `books.json`.
+- `scripts/build_waqf.py`: يبني `web/data/waqf.json` لقسم الوقف والابتداء (`waqf.html`، ولوحة الكلمة). علامات وقف المصاحف تُقرأ من نصوص الروايات في `web/data/v2/`، فيُشغَّل بعد `build_site_data.py`. ولإضافة أحكام كتاب: أضف أسطره إلى `data/waqf/entries.tsv` (السورة والآية بالعدّ الكوفي ورقم الكلمة في الآية، والنقل بلفظه بعد مطابقته في خزانة المعارف)، وغيّر `status` و`scope` للكتاب في `books.json`.
 - `scripts/assemble_site.sh _site`: يجمع الصفحات والبيانات والخطوط في مجلد واحد. للتجربة محليًا: `cd _site && python3 -m http.server`.
 - `.github/workflows/pages.yml`: ينشر الموقع على GitHub Pages عند الدمج في main.
 

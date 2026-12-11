@@ -10,7 +10,7 @@ const store = {get(k) { try { return localStorage.getItem('marqum-' + k); } catc
 
 let META, RW = {}, CSI = {}, SCH = {}, KI = 0, DABT = null, SRCH = null, AYAT = null, SHW = null, SHWP = null, WQ = null, WQP = null;
 const READY = new Set();
-const S = {lay: 'v2', page: 1, rw: 1, sel: null, diff: true, count: true, div: true, wq: true, hl: null};
+const S = {lay: 'v2', page: 1, rw: 1, sel: null, diff: true, count: true, div: true, hl: null};
 const cache = {}, fonts = {}, toks = new Map();
 
 /* ---------- البيانات والخطوط ---------- */
@@ -72,7 +72,6 @@ function lineHTML(L, glyph, rw) {
     if (S.count && w.d) cx = true;
     const cls = ['w'];
     if (S.sel === w.i) cls.push('on');
-    if (S.wq && wqDiff(w)) cls.push('wq');
     if (S.hl && w.s === S.hl[0] && w.a[KI] === S.hl[1] && !w.bas) cls.push('hl');
     // موضع خلاف في العدّ: علامة بين الكلمتين، وفوقها رموز الأعداد التي تعدّه رأس آية
     let kd = '';
@@ -304,20 +303,10 @@ function wqMarks(w, rw) {
   if (w.e && w.e[RW[rw].count]) m.push('۝');
   return m;
 }
-// موضع خلاف في الوقف: مصاحف تقف وأخرى لا تقف، أو اختلفت علامة الوقف بين مصاحف نظام المدينة، أو للكتب فيه نقل
-function wqDiff(w) {
-  if (WQ && WQ.w[w.i]) return true;
-  const cat = new Set(), mad = new Set();
-  for (const r of META.riwayat) {
-    const m = wqMarks(w, r.id); if (m == null) continue;
-    cat.add(m.some(x => WQ_STOP.has(x)));
-    if (!(r.id in WQ_HAB)) mad.add(m.filter(x => x !== '۝').join(' '));
-  }
-  return cat.size > 1 || mad.size > 1;
-}
 const wqLabel = m => m == null ? '—' : m.length ? m.map(x => `<b class="wqm">${esc(x)}</b> <span class="muted">${esc(WQ_NAME[x] || '')}</span>`).join('، ') : '<span class="muted">لا علامة</span>';
 function wqHtml(w) {
-  let h = `<h3>الوقف والابتداء</h3><table class="rw wq">`;
+  const any = E0 => E0 || META.riwayat.some(r => (wqMarks(w, r.id) || []).some(x => WQ_STOP.has(x)));
+  let h = `<h3>الوقف والابتداء</h3><p class="wqs">${any(WQ && WQ.w[w.i]) ? 'في هذه الكلمة وقف في بعض المصاحف أو الكتب:' : '<b>لا وقف هنا</b> في المصاحف السبعة.'}</p><table class="rw wq">`;
   const cats = {};
   for (const r of META.riwayat) {
     const m = wqMarks(w, r.id);
@@ -325,6 +314,9 @@ function wqHtml(w) {
     h += `<tr class="${r.id === S.rw ? 'cur' : ''}"><td>${esc(r.name)}</td><td>${wqLabel(m)}</td></tr>`;
   }
   h += `</table>`;
+  // الوقف على رأس الآية في كل عدّ (المدني الأول والأخير والمكي والدمشقي والبصري والكوفي)
+  const ends = META.count_systems.filter(c => w.e && w.e[c.id]), notE = META.count_systems.filter(c => !(w.e && w.e[c.id]));
+  if (ends.length) h += `<p class="wqc"><b>رأس آية</b> يُوقف عليه في ${ends.length === META.count_systems.length ? 'الأعداد كلها' : `${ends.map(c => c.name).join('، ')}، وليس رأس آية في ${notE.map(c => c.name).join('، ')}`}.</p>`;
   if (cats.s && cats.n) h += `<div class="callout" style="border-color:var(--wq)"><b>خلاف بين المصاحف:</b> يُوقف هنا في مصاحف ${cats.s.join('، ')}، ولا علامة وقف في مصاحف ${cats.n.join('، ')}.</div>`;
   const E = WQ && WQ.w[w.i];
   if (E) {
@@ -376,6 +368,9 @@ function showWord(id) {
   const big = w.h || textOf(w, S.rw) || Object.values(w.t || {}).find(Boolean);
   let h = `<h2>سورة ${esc(sur.name)}</h2><p class="loc">${w.bas ? 'البسملة' : `الآية ${ar(ku)} في العدّ الكوفي`}</p>
     <div class="big" style="font-family:'rw-${RW[S.rw].font}'">${esc(textOf(w, S.rw) || big)}</div>`;
+
+  // الوقف والابتداء: أول ما في اللوحة، ليُعرف بضغطة هل يُوقف هنا
+  h += wqHtml(w);
 
   // علامات الضبط في الكلمة (نص حفص)
   if (DABT && w.h) {
@@ -439,9 +434,6 @@ function showWord(id) {
     for (const [rd, who] of w.q) h += `<tr><td class="qt" style="font-family:'rw-hafs'">${esc(rd)}</td><td>${esc(who || '')}</td></tr>`;
     h += `</table>`;
   }
-
-  // الوقف والابتداء
-  h += wqHtml(w);
 
   // الطبعات
   const other = S.lay === 'v2' ? 'v1' : 'v2';
@@ -592,7 +584,6 @@ async function init() {
   $('#ly-diff').onchange = e => { S.diff = e.target.checked; render(); };
   $('#ly-count').onchange = e => { S.count = e.target.checked; render(); };
   $('#ly-div').onchange = e => { S.div = e.target.checked; render(); };
-  $('#ly-wq').onchange = e => { S.wq = e.target.checked; render(); };
   $('#btn-theme').onclick = () => {
     const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
     document.documentElement.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', dark ? 'light' : 'dark');
@@ -645,10 +636,9 @@ async function init() {
   window.addEventListener('hashchange', () => { if (readHash()) render(); });
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 150); });
   buildIndex();
-  loadWq().then(() => render());
   render();
   // ما لا يلزم للصفحة الأولى يُحمَّل بعد ظهورها
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1500));
-  idle(() => { loadDabt(); loadAyat(); loadSearch(); loadShw(); });
+  idle(() => { loadDabt(); loadAyat(); loadSearch(); loadShw(); loadWq(); });
 }
 init();
