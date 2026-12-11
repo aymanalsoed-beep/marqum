@@ -62,6 +62,7 @@ scripts/build_all.sh data/mushaf-data marqum
 | `scripts/import_divisions.py` | يستخرج علامات ۞ من ملفات المجمع: 240 ربعًا للمشارقة (تُكمَّل أرباع أوائل السور من بيانات تنزيل)، وعلامات الأثمان في مصاحف قالون وورش والدوري والسوسي |
 | `data/mutun/` | نصوص المتون (العقيلة، ذيل مورد الظمآن، ناظمة الزهر)، وشروحها في `data/mutun/sharh/` منقولة بلفظها ومعزوّة إلى المطبوع |
 | `scripts/build_mutun.py` | يبني بيانات قسم المتون في الموقع |
+| `data/waqf/` و`scripts/build_waqf.py` | الوقف والابتداء: فهرس كتبه ومصطلحاته (`books.json`)، وأحكامها عند كل كلمة منقولة بلفظها مع موضعها في المطبوع (`entries.tsv`)، ويبني منها ومن علامات الوقف في نصوص المصاحف السبعة `web/data/waqf.json` |
 | `scripts/build_all.sh` | يبني قاعدة البيانات كاملة بأمر واحد |
 | `docs/findings.md` | ما ظهر من اختلاف بين الطبعات الأربع |
 | `docs/schema.md` | شرح الجداول وعلاقاتها |
@@ -72,6 +73,7 @@ scripts/build_all.sh data/mushaf-data marqum
 
 - `scripts/build_site_data.py marqum data/mushaf-data web/data`: يستخرج من القاعدة ملفًا لكل صفحة من صفحات مصحف المدينة (طبعتي 1405 و1421)، فيه أسطرها وكلماتها برموز خط الصفحة، ونص كل كلمة في الروايات السبع، وفروق الرسم والنقط بينها، ورقم آيتها في كل عدّ، ومواضع الخلاف في العدّ، وموضعها في الطبعة الأخرى. يُعاد تشغيله بعد كل تحديث للقاعدة.
 - `scripts/build_mutun.py`: يبني `web/data/mutun/` من `data/mutun/`. الصفحات: `index.html` (المصحف) و`mutun.html` (المتون) و`abhath.html` (الأبحاث، وقائمتها في `web/data/abhath.json`).
+- `scripts/build_waqf.py`: يبني `web/data/waqf.json` لقسم الوقف والابتداء (`waqf.html`، ولوحة الكلمة، والخط الأخضر فوق مواضع الخلاف). علامات وقف المصاحف تُقرأ من نصوص الروايات في `web/data/v2/`، فيُشغَّل بعد `build_site_data.py`. ولإضافة أحكام كتاب: أضف أسطره إلى `data/waqf/entries.tsv` (السورة والآية بالعدّ الكوفي ورقم الكلمة في الآية، والنقل بلفظه بعد مطابقته في خزانة المعارف)، وغيّر `status` و`scope` للكتاب في `books.json`.
 - `scripts/assemble_site.sh _site`: يجمع الصفحات والبيانات والخطوط في مجلد واحد. للتجربة محليًا: `cd _site && python3 -m http.server`.
 - `.github/workflows/pages.yml`: ينشر الموقع على GitHub Pages عند الدمج في main.
 

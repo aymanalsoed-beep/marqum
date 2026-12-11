@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مرقوم · الوقف والابتداء</title>
+<meta name="description" content="الوقف والابتداء في مرقوم: وقوف المصاحف السبعة، وأقوال كتب الوقف والابتداء عند كل كلمة منقولة بلفظها، ومواضع الخلاف بينها.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="مرقوم">
+<meta name="theme-color" content="#14213D">
+<style>@font-face{font-family:"rw-hafs";src:url(fonts/riwayat/hafs.ttf);font-display:swap}</style>
+</head>
+<body class="doc">
+<header class="site-h">
+  <a class="brand" href="./" aria-label="مرقوم، المصحف"><svg class="logo" viewBox="0 0 120 120" aria-hidden="true"></svg><span>مرقوم</span></a>
+  <nav class="sn" aria-label="أقسام الموقع"><a href="./">المصحف</a><a href="mutun.html">المتون</a><a href="waqf.html" aria-current="page">الوقف والابتداء</a><a href="abhath.html">الأبحاث</a></nav>
+  <div class="ctrls">
+    <button class="ib sq" id="btn-theme" type="button" aria-label="تبديل الوضع الليلي"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+<main class="wrap prose" id="main">
+<h1>الوقف والابتداء</h1>
+<p class="lead">عند كل كلمة في المصحف: علامة الوقف عليها في كل مصحف من المصاحف السبعة، وما قالته كتب الوقف والابتداء فيها بلفظها ومعزوًّا إلى موضعه من المطبوع. وحيث اختلفت المصاحف أو الكتب في كلمة، عُلِّمت في صفحات المصحف بخط أخضر فوقها، وتفصيل الخلاف في لوحة الكلمة.</p>
+<div id="body"><p class="muted">جارٍ التحميل…</p></div>
+</main>
+<script src="common.js"></script>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ar = n => n == null ? '' : Number(n).toLocaleString('ar-EG', {useGrouping:false});
+const J = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+const RWN = {1:'حفص', 6:'شعبة', 3:'البزي', 4:'الدوري', 7:'السوسي', 2:'قالون', 5:'ورش'};
+const ORDER = [1, 6, 3, 4, 7, 2, 5];
+const MK = ['م', 'لا', 'ج', 'صلى', 'قلى', '∴', 'صه'];
+const NEG = /قبيح|لا يوقف|غير جائز|^لا$/;
+const link = (p, i, rw) => `./#v2/${p}/${rw || 1}/w${i}`;
+
+function main(W, M) {
+  const S = n => M.surahs[n - 1].name;
+  const bk = {}; W.books.forEach(b => bk[b.key] = b);
+  let h = '';
+
+  // المصاحف
+  h += `<h2>وقوف المصاحف السبعة</h2>
+  <p>علامات الوقف مأخوذة من نص مصاحف مجمع الملك فهد الرقمية نفسها، فكل مصحف يُعرض في الموقع بوقوفه، وتُقابَل وقوفه بوقوف المصاحف الأخرى عند كل كلمة. وفيها نظامان:</p>
+  <ul>${W.mushafs.map(m => `<li><b>${esc(m.name)}</b> (${m.riwayat.map(r => RWN[r]).join('، ')}): ${esc(m.desc)}</li>`).join('')}</ul>
+  <table class="wqt"><thead><tr><th>المصحف</th>${MK.map(k => `<th>${esc(k)}</th>`).join('')}<th>رؤوس الآي</th></tr></thead><tbody>
+  ${ORDER.map(r => { const s = W.stats[r] || {}; return `<tr><td>${RWN[r]}</td>${MK.map(k => `<td class="n">${s[k] ? ar(s[k]) : '—'}</td>`).join('')}<td class="n">${ar(s['۝'])}</td></tr>`; }).join('')}
+  </tbody></table>
+  <p>بين النظامين: <b>${ar(W.overlap.both)}</b> كلمة يقف عليها النظامان معًا، و<b>${ar(W.overlap.habti_only)}</b> كلمة فيها وقف الهبطي وحده، و<b>${ar(W.overlap.madina_only)}</b> كلمة فيها علامة وقف من نظام المدينة وحده (ولا يُحسب «لا»). ورؤوس الآي على عدّ كل مصحف.</p>
+  <p class="muted">مصحف الدوري من الإصدار 20 للمجمع، والبقية من الإصدار 30، فبعض ما يخالف فيه الدوري غيرَه قد يكون فرقًا بين الإصدارين.</p>`;
+
+  // خلاف مصاحف نظام المدينة
+  const md = W.mdiff, sur = [...new Set(md.map(r => r[1]))];
+  h += `<h2>خلاف مصاحف نظام المدينة فيما بينها</h2>
+  <p>${ar(md.length)} كلمة اختلفت فيها علامة الوقف بين مصاحف حفص وشعبة والبزي والدوري والسوسي (ورأس الآية وحده خلافٌ في العدّ فلا يُحسب). انقر الكلمة لتراها في صفحتها.</p>
+  <div class="wq-f"><label>السورة <select id="f-s"><option value="">كل السور</option>${sur.map(s => `<option value="${s}">${ar(s)}. ${esc(S(s))}</option>`).join('')}</select></label><span class="muted" id="f-n"></span></div>
+  <div class="tw"><table class="wqt" id="md"><thead><tr><th>الموضع</th><th>الكلمة</th>${[1, 6, 3, 4, 7].map(r => `<th>${RWN[r]}</th>`).join('')}</tr></thead><tbody></tbody></table></div>`;
+
+  // الكتب
+  const ws = Object.keys(W.w).map(Number).sort((a, b) => a - b);
+  const used = W.books.filter(b => ws.some(i => W.w[i].some(e => e.b === b.key)));
+  h += `<h2>أقوال كتب الوقف والابتداء</h2>
+  <p>كل حكم منقول بلفظ صاحبه من المطبوع، ومطابَق حرفًا حرفًا في خزانة المعارف. الخانة الحمراء منعٌ أو قبح، والذهبية وقفٌ بدرجته كما سمّاها صاحب الكتاب. انقر الكلمة لترى النقول كاملة في لوحتها.</p>
+  <div class="tw"><table class="wqt"><thead><tr><th>الموضع</th><th>الكلمة</th>${used.map(b => `<th title="${esc(b.title)}">${esc(b.short)}</th>`).join('')}</tr></thead><tbody>
+  ${ws.map(i => { const c = W.ctx[i]; const row = W.w[i]; const gs = new Set(row.map(e => e.g));
+    return `<tr><td class="n">${esc(S(c[0]))} ${ar(c[1])}</td><td class="qt"><a href="${link(c[2], i)}">${esc(c[3])}</a></td>${used.map(b => { const e = row.filter(x => x.b === b.key);
+      return `<td>${e.map(x => `<span class="tag ${NEG.test(x.g) ? 'r' : 'g'}" title="«${esc(x.q)}» ${esc(x.l)}">${esc(x.g)}</span>`).join(' ')}</td>`; }).join('')}</tr>`; }).join('')}
+  </tbody></table></div>`;
+
+  h += `<h3>الكتب ومنهجها</h3><table class="wqt"><thead><tr><th>الكتاب</th><th>المؤلف</th><th>ما أُدخل منه</th></tr></thead><tbody>
+  ${W.books.map(b => `<tr><td><b>${esc(b.title)}</b>${b.method ? `<br><span class="muted">${esc(b.method)}</span>` : ''}</td><td>${esc(b.author)}${b.death ? ` (ت ${ar(b.death)}هـ)` : ''}</td><td>${b.status === 'partial' ? esc(b.scope) : b.status === 'done' ? 'كاملًا' : '<span class="muted">لم يُدخل بعد</span>'}</td></tr>`).join('')}
+  </tbody></table>
+  <p class="muted">النقول من طبعات خزانة المعارف (الشاملة)، وأرقام الصفحات أرقام المطبوع. يُبنى القسم على مراحل: أُدخلت الفاتحة وأول البقرة من ستة كتب، وتتبعها بقية السور كتابًا كتابًا.</p>`;
+
+  h += `<h3>المصطلحات</h3><dl class="wq-terms">${Object.entries(W.terms).map(([k, v]) => `<dt><b class="wqm">${esc(k)}</b></dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+
+  document.getElementById('body').innerHTML = h;
+  const fill = () => {
+    const s = +document.getElementById('f-s').value;
+    const rows = md.filter(r => !s || r[1] === s);
+    document.getElementById('f-n').textContent = `${ar(rows.length)} موضعًا`;
+    document.querySelector('#md tbody').innerHTML = rows.map(r => {
+      const vals = [1, 6, 3, 4, 7].map(k => r[5][k]), base = vals[0];
+      return `<tr><td class="n">${esc(S(r[1]))} ${ar(r[2])}</td><td class="qt"><a href="${link(r[3], r[0])}">${esc(r[4])}</a></td>${vals.map(v => `<td class="${v !== base ? 'df' : ''}">${v == null ? '—' : esc(v || '·')}</td>`).join('')}</tr>`;
+    }).join('');
+  };
+  document.getElementById('f-s').onchange = fill;
+  fill();
+}
+(async () => {
+  drawLogo(); initTheme();
+  try { const [W, M] = await Promise.all([J('data/waqf.json'), J('data/meta.json')]); main(W, M); }
+  catch (e) { document.getElementById('body').innerHTML = '<p class="muted">تعذّر التحميل.</p>'; }
+})();
+</script>
+</body>
+</html>
