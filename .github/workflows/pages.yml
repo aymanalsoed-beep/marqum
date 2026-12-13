@@ -1,17 +1,16 @@
-# ينشر موقع مرقوم على GitHub Pages عند كل دمج في main يمسّ الموقع
-name: نشر الموقع
+# صار مرقوم قسمًا في مثابة (https://mathaba.aaas.sa/مرقوم/)، فيُنشر هنا بدل الموقع صفحة تحويل واحدة
+# (redirect/index.html) تُرسل كل رابط قديم إلى نظيره في مثابة مع مساره وما بعد #.
+# للرجوع إلى نشر الموقع القديم: أعد هذا الملف إلى نسخته السابقة في تاريخ المستودع.
+name: نشر صفحة التحويل إلى مثابة
 on:
   push:
     branches: [main]
-    paths: ['web/**', 'web-closed/**', 'scripts/assemble_site.sh', '.github/workflows/pages.yml']
+    paths: ['redirect/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
-# الموقع مغلق مؤقتًا: تُنشر صفحة «قريبًا» وحدها. لإعادة فتحه اجعل القيمة false.
-env:
-  SITE_CLOSED: 'false'
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -20,16 +19,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: تجميع الموقع
+        with:
+          sparse-checkout: redirect
+      - name: صفحة التحويل لكل رابط (الرئيسية و404)
         run: |
-          if [ "$SITE_CLOSED" = "true" ]; then
-            mkdir -p _site
-            cp web-closed/index.html web-closed/404.html _site/
-            cp web/icon.svg web/favicon.svg _site/
-            printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
-          else
-            scripts/assemble_site.sh _site
-          fi
+          mkdir -p _site
+          cp redirect/index.html _site/index.html
+          cp redirect/index.html _site/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
